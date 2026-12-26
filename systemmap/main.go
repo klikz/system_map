@@ -1,0 +1,108 @@
+// Tizimlar Xaritasi — backend skelet
+// Go + SQLite (modernc.org/sqlite — cgo'siz, toza Go)
+package main
+
+import (
+	"database/sql"
+	"embed"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+
+	_ "modernc.org/sqlite"
+)
+
+//go:embed all:web
+var webFS embed.FS
+
+const dbFile = "systemmap.db"
+
+func main() {
+	db, err := sql.Open("sqlite", dbFile+"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	if err := migrate(db); err != nil {
+		log.Fatal("migrate: ", err)
+	}
+	if err := seedAdmin(db); err != nil {
+		log.Fatal("seed: ", err)
+	}
+
+	s := &Server{db: db}
+
+	mux := http.NewServeMux()
+
+	// Auth
+	mux.HandleFunc("POST /api/auth/login", s.login)
+	mux.HandleFunc("POST /api/auth/logout", s.logout)
+	mux.HandleFunc("GET /api/me", s.auth(s.me))
+
+	// CRUD (yozish uchun admin kerak)
+	mux.HandleFunc("GET /api/systems", s.auth(s.listSystems))
+	mux.HandleFunc("POST /api/systems", s.authAdmin(s.createSystem))
+	mux.HandleFunc("PUT /api/systems/{id}", s.authAdmin(s.updateSystem))
+	mux.HandleFunc("DELETE /api/systems/{id}", s.authAdmin(s.deleteSystem))
+
+	mux.HandleFunc("GET /api/stores", s.auth(s.listStores))
+	mux.HandleFunc("POST /api/stores", s.authAdmin(s.createStore))
+	mux.HandleFunc("PUT /api/stores/{id}", s.authAdmin(s.updateStore))
+	mux.HandleFunc("DELETE /api/stores/{id}", s.authAdmin(s.deleteStore))
+
+	mux.HandleFunc("GET /api/connections", s.auth(s.listConnections))
+	mux.HandleFunc("POST /api/connections", s.authAdmin(s.createConnection))
+	mux.HandleFunc("PUT /api/connections/{id}", s.authAdmin(s.updateConnection))
+	mux.HandleFunc("DELETE /api/connections/{id}", s.authAdmin(s.deleteConnection))
+
+	mux.HandleFunc("GET /api/graph", s.auth(s.graph))
+	mux.HandleFunc("GET /api/audit", s.authAdmin(s.audit))
+
+	// Eksport (Excel/CSV)
+	mux.HandleFunc("GET /api/export/systems.csv", s.auth(s.exportSystems))
+	mux.HandleFunc("GET /api/export/stores.csv", s.auth(s.exportStores))
+	mux.HandleFunc("GET /api/export/connections.csv", s.auth(s.exportConnections))
+
+	// Qidiruv
+	mux.HandleFunc("GET /api/search/systems", s.auth(s.searchSystems))
+
+	// Versiyalar tarixi
+	mux.HandleFunc("GET /api/revisions", s.auth(s.listRevisions))
+	mux.HandleFunc("POST /api/revisions/{id}/restore", s.authAdmin(s.restoreRevision))
+
+	// Frontend (React build keyinroq shu yerga embed qilinadi)
+	sub, _ := fs.Sub(webFS, "web")
+	mux.Handle("/", http.FileServer(http.FS(sub)))
+
+	addr := os.Getenv("LISTEN")
+	if addr == "" {
+		addr = "0.0.0.0:8080"
+	}
+	log.Println("Tizimlar Xaritasi:", addr)
+	log.Fatal(http.ListenAndServe(addr, logMW(mux)))
+}
+
+// ---- yordamchilar ----
+
+func logMW(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("%s %s", r.Method, r.URL.Path)
+		next.ServeHTTP(w, r)
+	})
+}
+
+func sendJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	enc := newJSONEnc(w)
+	enc.Encode(v)
+}
+
+func fail(w http.ResponseWriter, code int, msg string) {
+	sendJSON(w, code, map[string]string{"error": msg})
+}
+
+func clean(s string) string { return strings.TrimSpace(s) }

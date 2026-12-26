@@ -1,0 +1,11 @@
+# Go
+systemmap/systemmap.exe
+systemmap/secret.key
+*.db
+*.db-wal
+*.db-shm
+*.exe
+
+# Node
+node_modules/
+dist/

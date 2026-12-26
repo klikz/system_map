@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tizimlar Xaritasi — Maket</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #f1f3f7; color: #1e2430; }
+
+  /* Header */
+  header { background: #1e293b; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
+  header .logo { font-weight: 700; font-size: 17px; display:flex; align-items:center; gap:8px;}
+  header .logo span.icon { background:#2563eb; border-radius:8px; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; font-size:15px;}
+  nav { display: flex; gap: 4px; margin-left: 24px; }
+  nav a { color: #cbd5e1; text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 14px; }
+  nav a.active { background: #334155; color: #fff; font-weight: 600; }
+  .userbox { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cbd5e1; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #2563eb; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;}
+
+  .layout { display: flex; height: calc(100vh - 50px); }
+
+  /* Sidebar */
+  aside { width: 250px; background: #fff; border-right: 1px solid #e2e6ee; padding: 14px; overflow-y:auto; }
+  aside h3 { font-size: 12px; text-transform: uppercase; color: #5b6472; letter-spacing: .06em; margin: 10px 0 8px; }
+  .btn-add { width: 100%; background: #2563eb; color: #fff; border: none; padding: 9px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-add:hover { background:#1d4ed8; }
+  .sys-item { display: flex; align-items: center; gap: 9px; padding: 8px 9px; border-radius: 8px; font-size: 14px; cursor: pointer; margin-bottom: 2px;}
+  .sys-item:hover { background: #f1f5fb; }
+  .sys-item .dot { width: 11px; height: 11px; border-radius: 4px; flex: none; }
+  .sys-item small { color:#8a93a5; margin-left:auto; font-size:11px;}
+
+  /* Canvas */
+  main { flex: 1; position: relative; overflow: hidden;
+    background-image: radial-gradient(#d6dbe6 1px, transparent 1px); background-size: 22px 22px; }
+  .toolbar { position:absolute; top:12px; left:12px; display:flex; gap:6px; z-index:5; }
+  .toolbar button { background:#fff; border:1px solid #d6dbe6; border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .toolbar button:hover { background:#f1f5fb; }
+  .legend { position:absolute; bottom:12px; left:12px; background:#fff; border:1px solid #e2e6ee; border-radius:10px; padding:10px 14px; font-size:12px; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .legend div { display:flex; align-items:center; gap:8px; margin:3px 0;}
+  .legend .dot { width:10px; height:10px; border-radius:3px; }
+
+  svg.edges { position:absolute; inset:0; width:100%; height:100%; }
+
+  /* Nodes */
+  .node { position: absolute; width: 175px; background: #fff; border-radius: 12px; box-shadow: 0 3px 12px rgba(30,41,59,.14); border-top: 4px solid; padding: 10px 12px; cursor: grab; z-index: 3;}
+  .node .nname { font-weight: 700; font-size: 14px; }
+  .node .nkind { font-size: 11px; color: #8a93a5; margin-top: 2px; }
+  .node.selected { outline: 2px solid #2563eb; }
+
+  /* Edge labels */
+  .elabel { position: absolute; background: #1e293b; color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 20px; z-index: 4; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); cursor:pointer;}
+  .elabel:hover { background:#2563eb; }
+
+  /* Detail panel */
+  .panel { width: 320px; background: #fff; border-left: 1px solid #e2e6ee; padding: 16px; overflow-y: auto; }
+  .panel h2 { font-size: 16px; margin-bottom: 4px; }
+  .panel .sub { font-size: 12px; color: #8a93a5; margin-bottom: 14px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; font-weight: 600; }
+  .field .val, .field input, .field select { width: 100%; border: 1px solid #d6dbe6; border-radius: 8px; padding: 8px 10px; font-size: 13px; background:#fff; }
+  .field .val { background: #f8fafc; }
+  .badge { display:inline-block; font-size:11px; padding:2px 9px; border-radius:20px; font-weight:600;}
+  .badge.rt { background:#dcfce7; color:#166534; }
+  .badge.day { background:#fef9c3; color:#854d0e; }
+  .panel .actions { display:flex; gap:8px; margin-top:18px;}
+  .panel .actions button { flex:1; padding:9px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer;}
+  .btn-save { background:#2563eb; color:#fff;} .btn-del { background:#fee2e2; color:#b91c1c;} .btn-cancel{background:#eef1f6; color:#334155;}
+  .flowline { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; margin-bottom:14px;}
+  .flowline .chip { background:#eff6ff; color:#1d4ed8; padding:4px 10px; border-radius:8px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="icon">⬡</span> Tizimlar Xaritasi</div>
+  <nav>
+    <a class="active" href="#">Xarita</a>
+    <a href="#">Ro'yxat</a>
+    <a href="#">Tarix</a>
+    <a href="#">Foydalanuvchilar</a>
+  </nav>
+  <div class="userbox">
+    <span>Aziz (admin)</span><span class="avatar">A</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <button class="btn-add">+ Tizim qo'shish</button>
+    <h3>Tizimlar</h3>
+    <div class="sys-item"><span class="dot" style="background:#8b5cf6"></span> Odoo ERP <small>tizim</small></div>
+    <div class="sys-item"><span class="dot" style="background:#2563eb"></span> Veb-sayt <small>tizim</small></div>
+    <div class="sys-item"><span class="dot" style="background:#0891b2"></span> 1C Buxgalteriya <small>tizim</small></div>
+    <div class="sys-item"><span class="dot" style="background:#d97706"></span> To'lov shlyuzi <small>API</small></div>
+    <div class="sys-item"><span class="dot" style="background:#059669"></span> PostgreSQL ombor <small>DB</small></div>
+    <div class="sys-item"><span class="dot" style="background:#dc2626"></span> Telegram bot <small>xizmat</small></div>
+
+    <h3>Bog'liqliklar</h3>
+    <div class="sys-item">🔗 Mahsulotlar API <small>2</small></div>
+    <div class="sys-item">🔗 Buyurtmalar almashinuvi <small>3</small></div>
+    <div class="sys-item">🔗 Hisobot eksporti <small>1</small></div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <button>🖐 Surish</button>
+      <button>↔ Bog'lash</button>
+      <button>⤢ Moslash</button>
+      <button>🔍</button>
+    </div>
+
+    <svg class="edges">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      <!-- Odoo -> Veb-sayt -->
+      <path d="M 255 175 C 380 140, 420 130, 470 140" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- Odoo -> 1C -->
+      <path d="M 255 215 C 360 300, 400 360, 460 395" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- Veb-sayt -> To'lov -->
+      <path d="M 640 165 C 720 200, 740 240, 760 285" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- Odoo -> PostgreSQL (two-way dashed) -->
+      <path d="M 230 240 C 220 330, 220 400, 235 460" stroke="#059669" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+      <!-- Odoo -> Telegram -->
+      <path d="M 175 240 C 160 340, 160 420, 170 480" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- 1C -> PostgreSQL -->
+      <path d="M 470 430 C 400 460, 360 480, 320 490" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    </svg>
+
+    <div class="node" style="left:80px; top:140px; border-color:#8b5cf6;">
+      <div class="nname">Odoo ERP</div>
+      <div class="nkind">tizim · CRM, ombor, moliya</div>
+    </div>
+    <div class="node" style="left:475px; top:95px; border-color:#2563eb;">
+      <div class="nname">Veb-sayt</div>
+      <div class="nkind">tizim · do'kon</div>
+    </div>
+    <div class="node" style="left:465px; top:365px; border-color:#0891b2;">
+      <div class="nname">1C Buxgalteriya</div>
+      <div class="nkind">tizim</div>
+    </div>
+    <div class="node selected" style="left:700px; top:290px; border-color:#d97706;">
+      <div class="nname">To'lov shlyuzi</div>
+      <div class="nkind">API · Payme/Click</div>
+    </div>
+    <div class="node" style="left:155px; top:465px; border-color:#059669;">
+      <div class="nname">PostgreSQL ombor</div>
+      <div class="nkind">ma'lumotlar bazasi</div>
+    </div>
+    <div class="node" style="left:95px; top:485px; border-color:#dc2626; display:none;"></div>
+    <div class="node" style="left:120px; top:600px; border-color:#dc2626;">
+      <div class="nname">Telegram bot</div>
+      <div class="nkind">xizmat</div>
+    </div>
+
+    <div class="elabel" style="left:330px; top:118px;">Mahsulotlar API →</div>
+    <div class="elabel" style="left:300px; top:330px;">Hisobot eksporti ↓</div>
+    <div class="elabel" style="left:655px; top:225px;">To'lov callback ↘</div>
+    <div class="elabel" style="left:185px; top:370px;">⇅ SQL (2-way)</div>
+
+    <div class="legend">
+      <div><span class="dot" style="background:#8b5cf6"></span> Tizim</div>
+      <div><span class="dot" style="background:#d97706"></span> API</div>
+      <div><span class="dot" style="background:#059669"></span> Ma'lumotlar bazasi</div>
+      <div><span class="dot" style="background:#dc2626"></span> Xizmat</div>
+      <div style="margin-top:6px; color:#64748b;">— bir tomonlama &nbsp; ⇢⇠ ikki tomonlama</div>
+    </div>
+  </main>
+
+  <div class="panel">
+    <h2>✏️ Bog'liqlik tahriri</h2>
+    <div class="sub">Strelka ma'lumotlari (ID: 12)</div>
+
+    <div class="flowline">
+      <span class="chip">Veb-sayt</span> → <span class="chip">To'lov shlyuzi</span>
+    </div>
+
+    <div class="field"><label>Nomi</label><input value="To'lov callback"></div>
+    <div class="field"><label>Yo'nalish</label><select><option>Bir tomonlama</option><option>Ikki tomonlama</option></select></div>
+    <div class="field"><label>Protokol</label><select><option>REST (HTTP)</option><option>XML-RPC</option><option>DB (SQL)</option><option>Boshqa…</option></select></div>
+    <div class="field"><label>Format</label><select><option>JSON</option><option>XML</option><option>CSV</option></select></div>
+    <div class="field"><label>Jadval (real vaqt / kunlik)</label>
+      <span class="badge rt">● Real vaqt</span>&nbsp;<span class="badge day">○ Kunlik</span>
+    </div>
+    <div class="field"><label>Qanday ma'lumot o'tadi?</label>
+      <div class="val" style="min-height:56px;">Buyurtma ID, summa, holat (to'landi/bekor qilingan), tranzaksiya raqami.</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-save">💾 Saqlash</button>
+      <button class="btn-cancel">Bekor</button>
+      <button class="btn-del">🗑</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

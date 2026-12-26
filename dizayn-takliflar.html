@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tizimlar Xaritasi — 5 ta dizayn taklifi</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI', system-ui, sans-serif; background:#e8ebf1; }
+
+  /* ===== Tanlash paneli (tablar) ===== */
+  .switcher { position:sticky; top:0; z-index:100; background:#111827; padding:10px 16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .switcher b { color:#fff; font-size:14px; margin-right:8px; }
+  .switcher button { border:none; border-radius:20px; padding:7px 16px; font-size:13px; cursor:pointer; background:#374151; color:#d1d5db; font-weight:600; }
+  .switcher button.on { background:#fff; color:#111827; }
+  .variant { display:none; height:calc(100vh - 52px); overflow:hidden; }
+  .variant.on { display:block; }
+  .variant:not(.on) { display:none !important; }
+
+  /* ================= VARIANT 1: DARK PRO ================= */
+  .v1 { background:#0b1120; color:#e2e8f0; display:flex; flex-direction:column; }
+  .v1 .top { display:flex; align-items:center; gap:14px; padding:10px 18px; background:#0f172a; border-bottom:1px solid #1e293b; }
+  .v1 .top .lg { font-weight:800; color:#22d3ee; font-size:15px; }
+  .v1 .top a { color:#64748b; font-size:13px; text-decoration:none; padding:5px 12px; border-radius:6px; }
+  .v1 .top a.on { color:#fff; background:#1e293b; }
+  .v1 .top .who { margin-left:auto; font-size:12px; color:#64748b; }
+  .v1 .body { display:flex; flex:1; min-height:0; }
+  .v1 .side { width:210px; background:#0f172a; border-right:1px solid #1e293b; padding:14px; font-size:13px; }
+  .v1 .side h4 { font-size:10px; letter-spacing:.12em; color:#475569; margin:12px 0 8px; text-transform:uppercase;}
+  .v1 .side .it { padding:7px 9px; border-radius:7px; margin-bottom:2px; display:flex; gap:8px; align-items:center; color:#94a3b8;}
+  .v1 .side .it.sel { background:#164e63; color:#67e8f9; }
+  .v1 .dot { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 8px currentColor;}
+  .v1 .canvas { flex:1; position:relative;
+    background:radial-gradient(1200px 500px at 70% -10%, rgba(34,211,238,.08), transparent), #0b1120; }
+  .v1 .node { position:absolute; background:#111c33; border:1px solid #24344f; border-radius:12px; padding:10px 13px; width:180px;
+    box-shadow:0 8px 24px rgba(0,0,0,.5); }
+  .v1 .node .nn { font-weight:700; font-size:13px; color:#f1f5f9; }
+  .v1 .node .nk { font-size:10px; color:#64748b; margin-top:2px; }
+  .v1 .node.glow { border-color:#22d3ee; box-shadow:0 0 0 1px #22d3ee55, 0 0 22px #22d3ee33; }
+  .v1 .stores { margin-top:8px; border-top:1px dashed #24344f; padding-top:8px; display:flex; flex-direction:column; gap:5px; }
+  .v1 .store { font-size:11px; background:#0b1120; border:1px solid #24344f; border-radius:6px; padding:5px 8px; color:#94a3b8; display:flex; justify-content:space-between;}
+  .v1 .store.hl { border-color:#22d3ee; color:#67e8f9; }
+  .v1 .store .tag { font-size:9px; color:#475569; }
+  .v1 .elab { position:absolute; font-size:10px; background:#22d3ee; color:#083344; padding:3px 10px; border-radius:20px; font-weight:700; box-shadow:0 0 14px #22d3ee66;}
+  .v1 .panel { width:300px; background:#0f172a; border-left:1px solid #1e293b; padding:16px; font-size:13px; }
+  .v1 .panel h3 { font-size:14px; color:#f1f5f9; margin-bottom:2px;}
+  .v1 .panel .sub { font-size:11px; color:#475569; margin-bottom:14px;}
+  .v1 .fld { margin-bottom:11px; }
+  .v1 .fld label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#475569; margin-bottom:4px;}
+  .v1 .fld .box { background:#0b1120; border:1px solid #1e293b; border-radius:8px; padding:8px 10px; font-size:12px; color:#cbd5e1;}
+  .v1 .chip { display:inline-block; background:#164e63; color:#67e8f9; font-size:11px; padding:3px 10px; border-radius:6px; font-weight:600;}
+  .v1 .btn { display:block; width:100%; text-align:center; background:#22d3ee; color:#083344; font-weight:800; border:none; padding:9px; border-radius:8px; font-size:13px; margin-top:14px; cursor:pointer;}
+
+  /* ================= VARIANT 2: MINIMAL (Linear/Notion) ================= */
+  .v2 { background:#fafafa; color:#18181b; display:flex; flex-direction:column; }
+  .v2 .top { display:flex; align-items:center; gap:4px; padding:9px 20px; background:#fff; border-bottom:1px solid #e4e4e7; }
+  .v2 .top .lg { font-weight:700; font-size:14px; margin-right:18px; display:flex; align-items:center; gap:7px;}
+  .v2 .top .lg i { width:18px; height:18px; background:#5e6ad2; border-radius:5px; display:inline-block;}
+  .v2 .top a { color:#71717a; font-size:13px; text-decoration:none; padding:5px 11px; border-radius:6px;}
+  .v2 .top a.on { color:#18181b; background:#f4f4f5; font-weight:600;}
+  .v2 .top .who { margin-left:auto; font-size:12px; color:#a1a1aa;}
+  .v2 .body { display:flex; flex:1; min-height:0; }
+  .v2 .side { width:200px; background:#fff; border-right:1px solid #e4e4e7; padding:12px; font-size:13px;}
+  .v2 .side button { width:100%; background:#5e6ad2; color:#fff; border:none; padding:7px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;}
+  .v2 .side h4 { font-size:11px; color:#a1a1aa; margin:14px 4px 6px; font-weight:600;}
+  .v2 .side .it { padding:6px 8px; border-radius:6px; color:#52525b; display:flex; gap:8px; align-items:center; margin-bottom:1px;}
+  .v2 .side .it.sel { background:#eef0fc; color:#4650b8; font-weight:600;}
+  .v2 .dot { width:8px; height:8px; border-radius:3px; flex:none;}
+  .v2 .canvas { flex:1; position:relative; background-image:radial-gradient(#dcdce2 1px, transparent 1px); background-size:20px 20px;}
+  .v2 .node { position:absolute; background:#fff; border:1px solid #e4e4e7; border-radius:8px; padding:9px 12px; width:185px; box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .v2 .node .nn { font-weight:600; font-size:13px;}
+  .v2 .node .nk { font-size:10px; color:#a1a1aa; margin-top:1px;}
+  .v2 .node.sel { border-color:#5e6ad2; box-shadow:0 0 0 3px #5e6ad222;}
+  .v2 .stores { margin-top:7px; border-top:1px solid #f4f4f5; padding-top:7px; display:flex; flex-direction:column; gap:4px;}
+  .v2 .store { font-size:11px; border:1px solid #e4e4e7; border-radius:5px; padding:4px 8px; color:#52525b; display:flex; justify-content:space-between;}
+  .v2 .store.hl { border-color:#5e6ad2; background:#eef0fc; color:#4650b8;}
+  .v2 .store .tag { font-size:9px; color:#a1a1aa;}
+  .v2 .elab { position:absolute; font-size:10px; background:#18181b; color:#fff; padding:3px 9px; border-radius:4px;}
+  .v2 .panel { width:295px; background:#fff; border-left:1px solid #e4e4e7; padding:16px; font-size:13px;}
+  .v2 .panel h3 { font-size:14px; margin-bottom:2px;}
+  .v2 .panel .sub { font-size:11px; color:#a1a1aa; margin-bottom:14px;}
+  .v2 .fld { margin-bottom:11px;}
+  .v2 .fld label { display:block; font-size:11px; font-weight:600; color:#71717a; margin-bottom:4px;}
+  .v2 .fld .box { border:1px solid #e4e4e7; border-radius:6px; padding:7px 10px; font-size:12px; color:#3f3f46; background:#fff;}
+  .v2 .chip { display:inline-block; background:#eef0fc; color:#4650b8; font-size:11px; padding:3px 9px; border-radius:5px; font-weight:600;}
+  .v2 .btn { display:block; width:100%; background:#5e6ad2; color:#fff; border:none; padding:8px; border-radius:6px; font-size:12px; font-weight:600; margin-top:12px; cursor:pointer;}
+
+  /* ================= VARIANT 3: GLASS GRADIENT ================= */
+  .v3 { background:linear-gradient(135deg,#667eea 0%,#a855f7 55%,#ec4899 100%); display:flex; flex-direction:column; color:#fff;}
+  .v3 .top { display:flex; align-items:center; gap:12px; padding:12px 20px; background:rgba(255,255,255,.12); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,.2);}
+  .v3 .top .lg { font-weight:800; font-size:15px;}
+  .v3 .top a { color:rgba(255,255,255,.75); font-size:13px; text-decoration:none; padding:5px 13px; border-radius:20px;}
+  .v3 .top a.on { background:rgba(255,255,255,.25); color:#fff; font-weight:600;}
+  .v3 .top .who { margin-left:auto; font-size:12px; color:rgba(255,255,255,.8);}
+  .v3 .body { display:flex; flex:1; min-height:0; padding:14px; gap:14px; }
+  .v3 .glass { background:rgba(255,255,255,.14); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.25); border-radius:18px; box-shadow:0 8px 32px rgba(0,0,0,.15);}
+  .v3 .side { width:215px; padding:14px; font-size:13px;}
+  .v3 .side h4 { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.6); margin:12px 0 7px;}
+  .v3 .side .it { padding:7px 10px; border-radius:10px; margin-bottom:2px; color:rgba(255,255,255,.85); display:flex; gap:8px; align-items:center;}
+  .v3 .side .it.sel { background:rgba(255,255,255,.28); font-weight:600;}
+  .v3 .addbtn { width:100%; background:#fff; color:#7c3aed; border:none; padding:9px; border-radius:12px; font-weight:700; font-size:13px; cursor:pointer;}
+  .v3 .dot { width:9px; height:9px; border-radius:50%; flex:none;}
+  .v3 .canvas { flex:1; position:relative; }
+  .v3 .node { position:absolute; background:rgba(255,255,255,.9); color:#1e1b4b; border-radius:16px; padding:11px 14px; width:180px; box-shadow:0 10px 30px rgba(0,0,0,.22);}
+  .v3 .node .nn { font-weight:800; font-size:13px;}
+  .v3 .node .nk { font-size:10px; color:#6d28d9; margin-top:1px;}
+  .v3 .node.sel { outline:3px solid #fff; }
+  .v3 .stores { margin-top:8px; border-top:1px dashed #ddd6fe; padding-top:8px; display:flex; flex-direction:column; gap:5px;}
+  .v3 .store { font-size:11px; background:#f5f3ff; border-radius:8px; padding:5px 9px; color:#4c1d95; display:flex; justify-content:space-between;}
+  .v3 .store.hl { background:#7c3aed; color:#fff;}
+  .v3 .store .tag { font-size:9px; opacity:.7;}
+  .v3 .elab { position:absolute; font-size:10px; background:#fff; color:#7c3aed; padding:4px 12px; border-radius:20px; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,.2);}
+  .v3 .panel { width:290px; padding:16px; font-size:13px;}
+  .v3 .panel h3 { font-size:14px; margin-bottom:2px;}
+  .v3 .panel .sub { font-size:11px; color:rgba(255,255,255,.65); margin-bottom:14px;}
+  .v3 .fld { margin-bottom:11px;}
+  .v3 .fld label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:rgba(255,255,255,.65); margin-bottom:4px;}
+  .v3 .fld .box { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3); border-radius:10px; padding:8px 10px; font-size:12px;}
+  .v3 .chip { display:inline-block; background:rgba(255,255,255,.25); font-size:11px; padding:3px 10px; border-radius:10px; font-weight:600;}
+  .v3 .btn { display:block; width:100%; background:#fff; color:#7c3aed; border:none; padding:9px; border-radius:12px; font-weight:800; font-size:13px; margin-top:14px; cursor:pointer;}
+
+  /* ================= VARIANT 4: BLUEPRINT ================= */
+  .v4 { background:#0d2137; color:#cfe3f5; display:flex; flex-direction:column; font-family:'Cascadia Code','Consolas',monospace; }
+  .v4 .top { display:flex; align-items:center; gap:14px; padding:10px 18px; background:#0a1a2c; border-bottom:2px solid #1d3a57; font-size:13px;}
+  .v4 .top .lg { font-weight:700; color:#7dd3fc; }
+  .v4 .top a { color:#5b7c99; text-decoration:none; padding:4px 10px; }
+  .v4 .top a.on { color:#e0f2fe; border-bottom:2px solid #7dd3fc; }
+  .v4 .top .who { margin-left:auto; color:#5b7c99; font-size:11px;}
+  .v4 .body { display:flex; flex:1; min-height:0;}
+  .v4 .side { width:215px; background:#0a1a2c; border-right:2px solid #1d3a57; padding:14px; font-size:12px;}
+  .v4 .side h4 { font-size:10px; color:#4a6b8a; letter-spacing:.15em; margin:12px 0 8px; text-transform:uppercase;}
+  .v4 .side .it { padding:6px 8px; color:#8fb3d1; display:flex; gap:8px; align-items:center; border-left:2px solid transparent;}
+  .v4 .side .it.sel { border-left-color:#7dd3fc; color:#e0f2fe; background:#12293f;}
+  .v4 .dot { width:8px; height:8px; border:1.5px solid currentColor; flex:none;}
+  .v4 .canvas { flex:1; position:relative;
+    background-image:linear-gradient(#14304a 1px,transparent 1px),linear-gradient(90deg,#14304a 1px,transparent 1px); background-size:26px 26px;}
+  .v4 .node { position:absolute; background:#0d2137; border:1.5px solid #3b6a8f; padding:9px 12px; width:185px;}
+  .v4 .node .nn { font-weight:700; font-size:12px; color:#e0f2fe;}
+  .v4 .node .nk { font-size:9px; color:#5b7c99; margin-top:2px; text-transform:uppercase; letter-spacing:.1em;}
+  .v4 .node.sel { border-color:#7dd3fc; box-shadow:4px 4px 0 #7dd3fc33;}
+  .v4 .stores { margin-top:7px; border-top:1px dashed #3b6a8f; padding-top:7px; display:flex; flex-direction:column; gap:4px;}
+  .v4 .store { font-size:10px; border:1px solid #2a4d6e; padding:4px 7px; color:#8fb3d1; display:flex; justify-content:space-between;}
+  .v4 .store.hl { border-color:#7dd3fc; color:#7dd3fc;}
+  .v4 .elab { position:absolute; font-size:10px; background:#7dd3fc; color:#0a1a2c; padding:2px 8px; font-weight:700;}
+  .v4 .panel { width:295px; background:#0a1a2c; border-left:2px solid #1d3a57; padding:16px; font-size:12px;}
+  .v4 .panel h3 { font-size:13px; color:#e0f2fe; margin-bottom:2px;}
+  .v4 .panel .sub { font-size:10px; color:#4a6b8a; margin-bottom:14px;}
+  .v4 .fld { margin-bottom:10px;}
+  .v4 .fld label { display:block; font-size:9px; letter-spacing:.14em; color:#4a6b8a; margin-bottom:4px; text-transform:uppercase;}
+  .v4 .fld .box { border:1px solid #2a4d6e; padding:7px 9px; font-size:11px; color:#cfe3f5;}
+  .v4 .chip { display:inline-block; border:1px solid #7dd3fc; color:#7dd3fc; font-size:10px; padding:2px 8px;}
+  .v4 .btn { display:block; width:100%; background:#7dd3fc; color:#0a1a2c; border:none; padding:8px; font-weight:700; font-size:12px; margin-top:12px; cursor:pointer; font-family:inherit;}
+
+  /* ================= VARIANT 5: ODOO-SABABI (och, zich) ================= */
+  .v5 { background:#f8f9fa; color:#212529; display:flex; flex-direction:column;}
+  .v5 .top { display:flex; align-items:center; gap:10px; padding:0 18px; height:46px; background:#714B67; color:#fff;}
+  .v5 .top .lg { font-weight:700; font-size:14px;}
+  .v5 .top a { color:#e6d9e2; font-size:13px; text-decoration:none; padding:13px 12px;}
+  .v5 .top a.on { background:#5c3d54; color:#fff; font-weight:600;}
+  .v5 .top .who { margin-left:auto; font-size:12px;}
+  .v5 .body { display:flex; flex:1; min-height:0;}
+  .v5 .side { width:225px; background:#fff; border-right:1px solid #dee2e6; padding:12px; font-size:13px;}
+  .v5 .side button { width:100%; background:#714B67; color:#fff; border:none; padding:8px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer;}
+  .v5 .side h4 { font-size:11px; color:#868e96; margin:14px 2px 6px; text-transform:uppercase; letter-spacing:.05em;}
+  .v5 .side .it { padding:7px 8px; border-radius:4px; display:flex; gap:8px; align-items:center; color:#495057;}
+  .v5 .side .it.sel { background:#f3eef2; color:#714B67; font-weight:600;}
+  .v5 .dot { width:8px; height:8px; border-radius:2px; flex:none;}
+  .v5 .canvas { flex:1; position:relative; background:#fff;
+    background-image:radial-gradient(#e9ecef 1px, transparent 1px); background-size:20px 20px;}
+  .v5 .node { position:absolute; background:#fff; border:1px solid #dee2e6; border-radius:6px; width:190px; box-shadow:0 1px 4px rgba(0,0,0,.07); overflow:hidden;}
+  .v5 .node .nh { padding:6px 11px; font-weight:700; font-size:12.5px; color:#fff; display:flex; justify-content:space-between; align-items:center;}
+  .v5 .node .nh small { font-weight:400; font-size:9px; opacity:.85;}
+  .v5 .node .nb { padding:6px 11px 9px; }
+  .v5 .store { font-size:11px; padding:4px 6px; border-bottom:1px solid #f1f3f5; color:#495057; display:flex; justify-content:space-between;}
+  .v5 .store.hl { background:#fff0f6; color:#a3367e; font-weight:600;}
+  .v5 .store .tag { font-size:9px; color:#adb5bd;}
+  .v5 .elab { position:absolute; font-size:10px; background:#714B67; color:#fff; padding:3px 9px; border-radius:3px;}
+  .v5 .panel { width:300px; background:#fff; border-left:1px solid #dee2e6; font-size:13px; display:flex; flex-direction:column;}
+  .v5 .panel .ph { background:#f8f9fa; border-bottom:1px solid #dee2e6; padding:11px 15px;}
+  .v5 .panel .ph h3 { font-size:14px;}
+  .v5 .panel .ph .sub { font-size:11px; color:#868e96;}
+  .v5 .panel .pb { padding:14px 15px; flex:1;}
+  .v5 .fld { margin-bottom:11px;}
+  .v5 .fld label { display:block; font-size:11px; font-weight:600; color:#495057; margin-bottom:4px;}
+  .v5 .fld .box { border:1px solid #ced4da; border-radius:4px; padding:7px 10px; font-size:12px;}
+  .v5 .chip { display:inline-block; background:#f3eef2; color:#714B67; font-size:11px; padding:3px 9px; border-radius:3px; font-weight:600;}
+  .v5 .btn { display:block; width:100%; background:#714B67; color:#fff; border:none; padding:9px; border-radius:4px; font-size:13px; font-weight:600; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="switcher">
+  <b>Dizayn takliflari:</b>
+  <button class="on" onclick="show(1,this)">1 · Dark Pro</button>
+  <button onclick="show(2,this)">2 · Minimal</button>
+  <button onclick="show(3,this)">3 · Glass</button>
+  <button onclick="show(4,this)">4 · Blueprint</button>
+  <button onclick="show(5,this)">5 · Odoo-sababi</button>
+</div>
+
+<!-- ========== 1. DARK PRO ========== -->
+<section class="variant v1 on" id="w1">
+  <div class="top"><span class="lg">◈ TIZIMLAR XARITASI</span>
+    <a class="on" href="#">Xarita</a><a href="#">Ro'yxat</a><a href="#">Tarix</a><a href="#">Foydalanuvchilar</a>
+    <span class="who">Aziz · admin</span></div>
+  <div class="body">
+    <div class="side">
+      <h4>Tizimlar</h4>
+      <div class="it sel"><span class="dot" style="color:#22d3ee;background:#22d3ee"></span> Odoo ERP</div>
+      <div class="it"><span class="dot" style="color:#818cf8;background:#818cf8"></span> Veb-sayt</div>
+      <div class="it"><span class="dot" style="color:#34d399;background:#34d399"></span> 1C Buxgalteriya</div>
+      <div class="it"><span class="dot" style="color:#fbbf24;background:#fbbf24"></span> To'lov shlyuzi</div>
+      <h4>Bog'liqliklar</h4>
+      <div class="it">↳ Mahsulotlar API</div>
+      <div class="it">↳ To'lov callback</div>
+    </div>
+    <div class="canvas">
+      <svg width="100%" height="100%" style="position:absolute;inset:0">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#22d3ee"/></marker></defs>
+        <path d="M 270 165 C 380 130, 430 115, 480 118" stroke="#22d3ee" stroke-width="1.5" fill="none" marker-end="url(#a1)"/>
+        <path d="M 270 240 C 380 300, 430 340, 480 360" stroke="#334e68" stroke-width="1.5" fill="none" marker-end="url(#a1)"/>
+      </svg>
+      <div class="node glow" style="left:75px; top:130px;">
+        <div class="nn">Odoo ERP</div><div class="nk">tizim · 12 ta ma'lumot joyi</div>
+        <div class="stores">
+          <div class="store hl">product.product <span class="tag">model</span></div>
+          <div class="store">res.partner <span class="tag">model</span></div>
+          <div class="store">sale.order <span class="tag">model</span></div>
+          <div class="store">account.move <span class="tag">model</span></div>
+        </div>
+      </div>
+      <div class="node" style="left:485px; top:80px;"><div class="nn">Veb-sayt</div><div class="nk">tizim · do'kon</div></div>
+      <div class="node" style="left:485px; top:330px;"><div class="nn">1C Buxgalteriya</div><div class="nk">tizim</div></div>
+      <div class="elab" style="left:330px; top:105px;">product → Nomenklatura</div>
+    </div>
+    <div class="panel">
+      <h3>Bog'liqlik</h3><div class="sub">ID: 12 · real vaqt</div>
+      <div class="fld"><label>Manba → Manzil</label><div class="box"><span class="chip">Odoo</span> → <span class="chip">1C</span></div></div>
+      <div class="fld"><label>Ma'lumot joylari</label><div class="box">product.product → Nomenklatura</div></div>
+      <div class="fld"><label>Protokol / Format</label><div class="box">XML-RPC · JSON</div></div>
+      <div class="fld"><label>Transformatsiya</label><div class="box">narx USD→UZS; barcode majburiy emas</div></div>
+      <button class="btn">Saqlash</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 2. MINIMAL ========== -->
+<section class="variant v2" id="w2">
+  <div class="top"><span class="lg"><i></i>Tizimlar Xaritasi</span>
+    <a class="on" href="#">Xarita</a><a href="#">Ro'yxat</a><a href="#">Tarix</a><a href="#">Foydalanuvchilar</a>
+    <span class="who">Aziz · admin</span></div>
+  <div class="body">
+    <div class="side">
+      <button>+ Tizim qo'shish</button>
+      <h4>Tizimlar</h4>
+      <div class="it sel"><span class="dot" style="background:#5e6ad2"></span> Odoo ERP</div>
+      <div class="it"><span class="dot" style="background:#0ea5e9"></span> Veb-sayt</div>
+      <div class="it"><span class="dot" style="background:#10b981"></span> 1C Buxgalteriya</div>
+      <div class="it"><span class="dot" style="background:#f59e0b"></span> To'lov shlyuzi</div>
+      <h4>Bog'liqliklar</h4>
+      <div class="it">Mahsulotlar API</div>
+      <div class="it">To'lov callback</div>
+    </div>
+    <div class="canvas">
+      <svg width="100%" height="100%" style="position:absolute;inset:0">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#a1a1aa"/></marker></defs>
+        <path d="M 270 170 C 380 135, 430 120, 480 122" stroke="#a1a1aa" stroke-width="1.5" fill="none" marker-end="url(#a2)"/>
+        <path d="M 270 250 C 380 310, 430 345, 480 362" stroke="#a1a1aa" stroke-width="1.5" fill="none" marker-end="url(#a2)"/>
+      </svg>
+      <div class="node sel" style="left:75px; top:135px;">
+        <div class="nn">Odoo ERP</div><div class="nk">tizim · 12 ta ma'lumot joyi</div>
+        <div class="stores">
+          <div class="store hl">product.product <span class="tag">model</span></div>
+          <div class="store">res.partner <span class="tag">model</span></div>
+          <div class="store">sale.order <span class="tag">model</span></div>
+        </div>
+      </div>
+      <div class="node" style="left:485px; top:85px;"><div class="nn">Veb-sayt</div><div class="nk">tizim · do'kon</div></div>
+      <div class="node" style="left:485px; top:330px;"><div class="nn">1C Buxgalteriya</div><div class="nk">tizim</div></div>
+      <div class="elab" style="left:330px; top:108px;">product → Nomenklatura</div>
+    </div>
+    <div class="panel">
+      <h3>Bog'liqlik tahriri</h3><div class="sub">ID: 12</div>
+      <div class="fld"><label>Manba → Manzil</label><div class="box"><span class="chip">Odoo</span> → <span class="chip">1C</span></div></div>
+      <div class="fld"><label>Ma'lumot joylari</label><div class="box">product.product → Nomenklatura</div></div>
+      <div class="fld"><label>Protokol / Format</label><div class="box">XML-RPC · JSON</div></div>
+      <div class="fld"><label>Transformatsiya</label><div class="box">narx USD→UZS</div></div>
+      <button class="btn">Saqlash</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 3. GLASS ========== -->
+<section class="variant v3" id="w3">
+  <div class="top"><span class="lg">✦ Tizimlar Xaritasi</span>
+    <a class="on" href="#">Xarita</a><a href="#">Ro'yxat</a><a href="#">Tarix</a><a href="#">Foydalanuvchilar</a>
+    <span class="who">Aziz · admin</span></div>
+  <div class="body">
+    <div class="side glass">
+      <button class="addbtn">+ Tizim qo'shish</button>
+      <h4>Tizimlar</h4>
+      <div class="it sel"><span class="dot" style="background:#fff"></span> Odoo ERP</div>
+      <div class="it"><span class="dot" style="background:#fbbf24"></span> Veb-sayt</div>
+      <div class="it"><span class="dot" style="background:#34d399"></span> 1C</div>
+      <div class="it"><span class="dot" style="background:#f87171"></span> To'lov shlyuzi</div>
+    </div>
+    <div class="canvas">
+      <svg width="100%" height="100%" style="position:absolute;inset:0">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#fff"/></marker></defs>
+        <path d="M 270 175 C 380 140, 430 125, 480 128" stroke="#fff" stroke-width="2" fill="none" marker-end="url(#a3)"/>
+        <path d="M 270 255 C 380 315, 430 350, 480 365" stroke="rgba(255,255,255,.6)" stroke-width="2" fill="none" marker-end="url(#a3)"/>
+      </svg>
+      <div class="node sel" style="left:75px; top:140px;">
+        <div class="nn">Odoo ERP</div><div class="nk">12 ta ma'lumot joyi</div>
+        <div class="stores">
+          <div class="store hl">product.product <span class="tag">model</span></div>
+          <div class="store">res.partner <span class="tag">model</span></div>
+          <div class="store">sale.order <span class="tag">model</span></div>
+        </div>
+      </div>
+      <div class="node" style="left:485px; top:90px;"><div class="nn">Veb-sayt</div><div class="nk">do'kon</div></div>
+      <div class="node" style="left:485px; top:335px;"><div class="nn">1C Buxgalteriya</div><div class="nk">tizim</div></div>
+      <div class="elab" style="left:330px; top:112px;">product → Nomenklatura</div>
+    </div>
+    <div class="panel glass">
+      <h3>Bog'liqlik</h3><div class="sub">ID: 12 · real vaqt</div>
+      <div class="fld"><label>Manba → Manzil</label><div class="box"><span class="chip">Odoo</span> → <span class="chip">1C</span></div></div>
+      <div class="fld"><label>Ma'lumot joylari</label><div class="box">product.product → Nomenklatura</div></div>
+      <div class="fld"><label>Protokol / Format</label><div class="box">XML-RPC · JSON</div></div>
+      <div class="fld"><label>Transformatsiya</label><div class="box">narx USD→UZS</div></div>
+      <button class="btn">Saqlash</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 4. BLUEPRINT ========== -->
+<section class="variant v4" id="w4">
+  <div class="top"><span class="lg">[ SYSMAP v1.0 ]</span>
+    <a class="on" href="#">xarita</a><a href="#">royxat</a><a href="#">tarix</a><a href="#">userlar</a>
+    <span class="who">aziz / admin</span></div>
+  <div class="body">
+    <div class="side">
+      <h4>// tizimlar</h4>
+      <div class="it sel"><span class="dot" style="color:#7dd3fc"></span> Odoo ERP</div>
+      <div class="it"><span class="dot" style="color:#818cf8"></span> Veb-sayt</div>
+      <div class="it"><span class="dot" style="color:#34d399"></span> 1C</div>
+      <div class="it"><span class="dot" style="color:#fbbf24"></span> To'lov shlyuzi</div>
+      <h4>// bog'liqliklar</h4>
+      <div class="it">--&gt; Mahsulotlar API</div>
+      <div class="it">--&gt; To'lov callback</div>
+    </div>
+    <div class="canvas">
+      <svg width="100%" height="100%" style="position:absolute;inset:0">
+        <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7dd3fc"/></marker></defs>
+        <path d="M 270 175 C 380 140, 430 125, 480 128" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="6 3" fill="none" marker-end="url(#a4)"/>
+        <path d="M 270 255 C 380 315, 430 350, 480 365" stroke="#3b6a8f" stroke-width="1.5" stroke-dasharray="6 3" fill="none" marker-end="url(#a4)"/>
+      </svg>
+      <div class="node sel" style="left:75px; top:140px;">
+        <div class="nn">Odoo ERP</div><div class="nk">tizim / 12 store</div>
+        <div class="stores">
+          <div class="store hl">product.product <span class="tag">[model]</span></div>
+          <div class="store">res.partner <span class="tag">[model]</span></div>
+          <div class="store">sale.order <span class="tag">[model]</span></div>
+        </div>
+      </div>
+      <div class="node" style="left:485px; top:90px;"><div class="nn">Veb-sayt</div><div class="nk">tizim / do'kon</div></div>
+      <div class="node" style="left:485px; top:335px;"><div class="nn">1C Buxgalteriya</div><div class="nk">tizim</div></div>
+      <div class="elab" style="left:330px; top:110px;">product-&gt;nomenklatura</div>
+    </div>
+    <div class="panel">
+      <h3>// bog'liqlik</h3><div class="sub">id:12 · real-vaqt</div>
+      <div class="fld"><label>manba -&gt; manzil</label><div class="box"><span class="chip">Odoo</span> -&gt; <span class="chip">1C</span></div></div>
+      <div class="fld"><label>store lar</label><div class="box">product.product -&gt; Nomenklatura</div></div>
+      <div class="fld"><label>protokol / format</label><div class="box">XML-RPC / JSON</div></div>
+      <div class="fld"><label>transformatsiya</label><div class="box">narx USD-&gt;UZS</div></div>
+      <button class="btn">[ SAQLASH ]</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 5. ODOO-SABABI ========== -->
+<section class="variant v5" id="w5">
+  <div class="top"><span class="lg">Tizimlar Xaritasi</span>
+    <a class="on" href="#">Xarita</a><a href="#">Ro'yxat</a><a href="#">Tarix</a><a href="#">Sozlamalar</a>
+    <span class="who">Aziz (admin)</span></div>
+  <div class="body">
+    <div class="side">
+      <button>+ Tizim qo'shish</button>
+      <h4>Tizimlar</h4>
+      <div class="it sel"><span class="dot" style="background:#714B67"></span> Odoo ERP</div>
+      <div class="it"><span class="dot" style="background:#0ea5e9"></span> Veb-sayt</div>
+      <div class="it"><span class="dot" style="background:#10b981"></span> 1C Buxgalteriya</div>
+      <div class="it"><span class="dot" style="background:#f59e0b"></span> To'lov shlyuzi</div>
+      <h4>Bog'liqliklar</h4>
+      <div class="it">Mahsulotlar API</div>
+      <div class="it">To'lov callback</div>
+    </div>
+    <div class="canvas">
+      <svg width="100%" height="100%" style="position:absolute;inset:0">
+        <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#714B67"/></marker></defs>
+        <path d="M 270 180 C 380 145, 430 130, 480 132" stroke="#714B67" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+        <path d="M 270 260 C 380 320, 430 355, 480 370" stroke="#adb5bd" stroke-width="1.8" fill="none" marker-end="url(#a5)"/>
+      </svg>
+      <div class="node" style="left:75px; top:145px;">
+        <div class="nh" style="background:#714B67;">Odoo ERP <small>12 joy</small></div>
+        <div class="nb">
+          <div class="store hl">product.product <span class="tag">model</span></div>
+          <div class="store">res.partner <span class="tag">model</span></div>
+          <div class="store">sale.order <span class="tag">model</span></div>
+        </div>
+      </div>
+      <div class="node" style="left:485px; top:95px;">
+        <div class="nh" style="background:#0ea5e9;">Veb-sayt <small>do'kon</small></div>
+        <div class="nb"><div class="store">order_form <span class="tag">endpoint</span></div></div>
+      </div>
+      <div class="node" style="left:485px; top:335px;">
+        <div class="nh" style="background:#10b981;">1C Buxgalteriya <small>tizim</small></div>
+        <div class="nb"><div class="store hl">Nomenklatura <span class="tag">jadval</span></div></div>
+      </div>
+      <div class="elab" style="left:325px; top:112px;">product → Nomenklatura</div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h3>Bog'liqlik tahriri</h3><div class="sub">ID: 12 · real vaqt</div></div>
+      <div class="pb">
+        <div class="fld"><label>Manba → Manzil</label><div class="box"><span class="chip">Odoo</span> → <span class="chip">1C</span></div></div>
+        <div class="fld"><label>Ma'lumot joylari</label><div class="box">product.product → Nomenklatura</div></div>
+        <div class="fld"><label>Protokol / Format</label><div class="box">XML-RPC · JSON</div></div>
+        <div class="fld"><label>Transformatsiya</label><div class="box">narx USD→UZS</div></div>
+        <button class="btn">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+function show(n, btn){
+  document.querySelectorAll('.variant').forEach(v=>v.classList.remove('on'));
+  document.getElementById('w'+n).classList.add('on');
+  document.querySelectorAll('.switcher button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+</script>
+</body>
+</html>
