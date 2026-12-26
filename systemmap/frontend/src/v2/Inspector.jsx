@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 
 const KINDS = ['system', 'database', 'api', 'service']
@@ -287,9 +287,14 @@ function ConnInspector({ c, isNew, systems, stores, act, onClose, isAdmin }) {
   )
 }
 // Qidiruvli manba blok tanlagich (combobox)
+// Ishonchli pattern: tugma bosilganda ochiladigan fixed-pozi siyali ro'yxat
+// (panel overflow'i dropdown'ni qirqmaydi), ichida qidiruv maydoni.
 function StorePicker({ value, stores, systems, onPick }) {
-  const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const [pos, setPos] = useState(null)
+  const wrapRef = useRef(null)
+
   const cur = stores.find(s => s.id === value)
   const curLabel = cur
     ? (systems.find(x => x.id === cur.system_id)?.name || '?') + ' › ' + cur.name
@@ -301,27 +306,48 @@ function StorePicker({ value, stores, systems, onPick }) {
     (x.ref || '').toLowerCase().includes(ql) ||
     (systems.find(y => y.id === x.system_id)?.name || '').toLowerCase().includes(ql)
   )
+
+  // Tashqariga bosilsa yopish
+  useEffect(() => {
+    if (!open) return
+    const h = e => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [open])
+
+  function toggle() {
+    if (!open && wrapRef.current) {
+      const r = wrapRef.current.getBoundingClientRect()
+      setPos({ left: r.left, top: r.bottom + 4, width: Math.max(r.width, 280) })
+    }
+    setQ('')
+    setOpen(o => !o)
+  }
+
   return (
-    <div className="v2-picker">
-      <input
-        value={open ? q : curLabel}
-        placeholder="Manba blokni qidiring..."
-        onFocus={() => { setOpen(true); setQ('') }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onChange={e => setQ(e.target.value)}
-      />
-      {open && (
-        <div className="v2-picker-list">
-          <div className="v2-picker-item" onMouseDown={() => { onPick(null); setOpen(false) }}>
-            — manba yo‘q —
-          </div>
-          {list.map(x => (
-            <div key={x.id} className="v2-picker-item"
-              onMouseDown={() => { onPick(x.id); setOpen(false) }}>
-              {(systems.find(y => y.id === x.system_id)?.name || '?')} › <b>{x.name}</b>
+    <div className="v2-picker" ref={wrapRef}>
+      <button type="button" className="v2-picker-trigger" onClick={toggle} title="Manba blokni tanlash">
+        <span className={cur ? '' : 'v2-picker-none'}>{curLabel}</span>
+        <span className="v2-picker-arrow">▾</span>
+      </button>
+      {open && pos && (
+        <div className="v2-picker-list" style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width }}>
+          <input className="v2-picker-search" autoFocus placeholder="🔍 Qidirish: blok, ref yoki tizim…"
+            value={q} onChange={e => setQ(e.target.value)} />
+          <div className="v2-picker-scroll">
+            <div className="v2-picker-item" onMouseDown={() => { onPick(null); setOpen(false) }}>
+              — manba yo‘q —
             </div>
-          ))}
-          {!list.length && <div className="v2-picker-empty">Topilmadi</div>}
+            {list.map(x => (
+              <div key={x.id} className="v2-picker-item"
+                onMouseDown={() => { onPick(x.id); setOpen(false) }}>
+                {(systems.find(y => y.id === x.system_id)?.name || '?')} › <b>{x.name}</b>
+              </div>
+            ))}
+            {!list.length && <div className="v2-picker-empty">Topilmadi</div>}
+          </div>
         </div>
       )}
     </div>
