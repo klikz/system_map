@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $base = 'http://127.0.0.1:8080'
 $s = $null
-Invoke-RestMethod "$base/api/auth/login" -Method Post -Body '{"username":"admin","password":"YangiParol2026!"}' -ContentType 'application/json' -SessionVariable s | Out-Null
+Invoke-RestMethod "$base/api/auth/login" -Method Post -Body '{"username":"admin","password":"admin123"}' -ContentType 'application/json' -SessionVariable s | Out-Null
 
 $M = 'https://mes.premier-electrotech.uz'
 $W = 'https://wms.premier-electrotech.uz'
