@@ -20,7 +20,6 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
 3. Brauzerda oching: `http://localhost:8080`
    (jamoa a'zolari: `http://<server-kompyuter-IP>:8080`)
 4. Birinchi kirish: login `admin`, parol `admin123`.
-   **Dastur yangi parol kiritishni majburiy talab qiladi.**
 
 ## Jamoa serveriga joylashtirish
 1. `make build` (yoki Windows'da `frontend`da npm build + `go build`) dan keyin
@@ -46,9 +45,8 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
 - Tavsiya: haftida kamida 1 marta ishga tushiring.
 
 ## Parolni uzlash
-- Foydalanuvchilar → foydalanuvchi yonida "Parol uzlash".
-- O'zingizniki: chiqib, yangi parol bilan qayta kiring (majburiy uzlash ekrani chiqmaydi,
-  chunki parol allaqachon uzatilgan).
+- Foydalanuvchilar -> foydalanuvchi yonida "Parol uzlash" (admin barcha foydalanuvchining parolini uzlashi mumkin).
+- Majburiy parol uzlash ekrani yo'q: default parol birinchi kirishda ham ishlayveradi.
 
 ## Yangi tizim qo'shish
 - Qo'lda: "+ Tizim qo'shish" → keyin ichidagi ma'lumot joylarini qo'shing.
@@ -57,15 +55,11 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
 
 ## Qayta build qilish (dasturchi uchun)
 ```
-cd frontend
-npm install
-npm run build      # ../web papkasiga yozadi
-cd ..
-go build -o systemmap.exe .
+make build    # natija build/ papkasida: binary + web/ + start.bat + .env.example
 ```
-Talablar: Go 1.27+, Node 20+.
+Talablar: Go 1.27+, Node 20+, make.
 
 ## Xavfsizlik eslatmalari
 - Server faqat LAN uchun: `0.0.0.0:8080`. Internetga ochmang.
-- `admin123` default paroli birinchi kirishda majburiy uzatiladi.
+- Tavsiya: o'rnatgach, `admin123` default parolini kuchli parolga almashtiring.
 - Barcha o'zgarishlar "Tarix" (audit) sahifasida ko'rinadi.

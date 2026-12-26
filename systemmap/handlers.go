@@ -172,33 +172,17 @@ func seedAdmin(db *sql.DB) error {
 		return err
 	}
 	if n == 0 {
-		hash, err := hashPassword("admin123") // birinchi kirishdan keyin uzlash kerak!
+		hash, err := hashPassword("admin123")
 		if err != nil {
 			return err
 		}
-		_, err = db.Exec("INSERT INTO users(username,password_hash,role,must_change) VALUES(?,?,?,1)",
+		_, err = db.Exec("INSERT INTO users(username,password_hash,role) VALUES(?,?,?)",
 			"admin", hash, "admin")
 		if err != nil {
 			return err
 		}
-		log.Println("DIQQAT: boshlang'ich admin — login: admin / parol: admin123 (darhol uzlasting!)")
+		log.Println("Boshlang'ich admin — login: admin / parol: admin123")
 		return nil
-	}
-	// Default parol hali uzgartirilmagan foydalanuvchini majburiy uzlashga undash
-	rows, err := db.Query("SELECT id, password_hash FROM users")
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int
-		var hash string
-		if err := rows.Scan(&id, &hash); err != nil {
-			continue
-		}
-		if checkPassword("admin123", hash) {
-			db.Exec("UPDATE users SET must_change=1 WHERE id=?", id)
-		}
 	}
 	return nil
 }

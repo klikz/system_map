@@ -56,7 +56,6 @@ export default function App() {
 
   return (
     <>
-      {me.must_change && <ChangePasswordModal me={me} onDone={() => api.me().then(setMe).catch(() => {})} />}
       <div className="top">
         <span className="lg">◈ TIZIMLAR XARITASI</span>
         <nav>
@@ -81,43 +80,5 @@ export default function App() {
       {confirmDlg && <ConfirmDialog {...confirmDlg} onCancel={() => setConfirmDlg(null)} />}
       <Toasts />
     </>
-  )
-}
-
-// Majburiy parol uzlash oynasi (must_change)
-function ChangePasswordModal({ me, onDone }) {
-  const [oldP, setOldP] = useState('')
-  const [newP, setNewP] = useState('')
-  const [newP2, setNewP2] = useState('')
-  const [err, setErr] = useState('')
-
-  async function submit(e) {
-    e.preventDefault()
-    if (newP !== newP2) { setErr('Yangi parollar mos emas'); return }
-    try {
-      await api.changePassword(oldP, newP)
-      onDone()
-    } catch (ex) { setErr(ex.message) }
-  }
-
-  return (
-    <div className="login-wrap" style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.6)' }}>
-      <form className="login-box" onSubmit={submit}>
-        <h1>🔐 Parolni uzlash majburiy</h1>
-        <div className="sub">{me.username} — standart parol hali uzgartirilmagan</div>
-        <label>Eski parol</label>
-        <input type="password" value={oldP} onChange={e => setOldP(e.target.value)} autoFocus />
-        <label>Yangi parol (≥6 belgi)</label>
-        <input type="password" value={newP} onChange={e => setNewP(e.target.value)} />
-        <label>Yangi parolni takrorlang</label>
-        <input type="password" value={newP2} onChange={e => setNewP2(e.target.value)} />
-        {err && <div className="err">{err}</div>}
-        <div style={{ marginTop: 18 }}>
-          <button className="btn btn-accent" style={{ width: '100%' }} disabled={!oldP || newP.length < 6}>
-            Uzlash va davom etish
-          </button>
-        </div>
-      </form>
-    </div>
   )
 }
