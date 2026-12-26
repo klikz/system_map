@@ -81,12 +81,11 @@ function BlockInspector({ st, systems, stores, conns, act, onClose, isAdmin }) {
               <input placeholder="izoh" value={fl.note || ''} onChange={e => setField(i, 'note', e.target.value)} />
               <button className="btn btn-sm btn-danger" onClick={() => setF({ ...f, key_fields: fields.filter((_, j) => j !== i) })}>✕</button>
             </div>
-            <div className="v2-frow">
-              <StorePicker value={fl.source_store} stores={stores} systems={systems}
-                onPick={id => setField(i, 'source_store', id)} />
-              <input placeholder="manba field" value={fl.source_field || ''}
-                onChange={e => setField(i, 'source_field', e.target.value)} />
-            </div>
+            <StorePicker value={fl.source_store} stores={stores} systems={systems}
+              onPick={id => setField(i, 'source_store', id)} />
+            <input className="v2-srcfield" placeholder="Manba field (masalan: value, name)"
+              value={fl.source_field || ''}
+              onChange={e => setField(i, 'source_field', e.target.value)} />
           </div>
         ))}
         <button className="btn btn-sm" onClick={() => setF({ ...f, key_fields: [...fields, { name: '', note: '' }] })}>+ Maydon</button>
@@ -329,7 +328,8 @@ function StorePicker({ value, stores, systems, onPick }) {
   return (
     <div className="v2-picker" ref={wrapRef}>
       <button type="button" className="v2-picker-trigger" onClick={toggle} title="Manba blokni tanlash">
-        <span className={cur ? '' : 'v2-picker-none'}>{curLabel}</span>
+        <span className="v2-picker-ico">🔗</span>
+        <span className={cur ? 'v2-picker-cur' : 'v2-picker-none'}>{curLabel}</span>
         <span className="v2-picker-arrow">▾</span>
       </button>
       {open && pos && (
