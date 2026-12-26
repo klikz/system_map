@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { DataSet } from 'vis-data'
 import { Network } from 'vis-network'
 import { api, exportCSV } from './api'
+import OdooImport from './OdooImport'
 
 const KINDS = ['system', 'database', 'api', 'service']
 const STORE_KINDS = ['model', 'table', 'endpoint', 'file', 'queue', 'report']
@@ -24,6 +25,7 @@ export default function MapPage({ me }) {
   const [q, setQ] = useState('')
   const [err, setErr] = useState('')
   const [tip, setTip] = useState(null)
+  const [showOdoo, setShowOdoo] = useState(false)
   const canvasRef = useRef(null)
   const netRef = useRef(null)
 
@@ -191,6 +193,11 @@ export default function MapPage({ me }) {
             + Tizim qo'shish
           </button>
         )}
+        {isAdmin && q === '' && (
+          <button className="btn" style={{ width: '100%', marginTop: 6 }} onClick={() => setShowOdoo(true)}>
+            ⬇ Odoo import (XML-RPC)
+          </button>
+        )}
         <h4>Tizimlar</h4>
         {systems.map(s => (
           <div key={s.id} className={'it' + (sel?.type === 'system' && sel.id === s.id ? ' sel' : '')}
@@ -250,6 +257,10 @@ export default function MapPage({ me }) {
       {sel?.type === 'conn' && (
         <ConnPanel id={sel.id} me={me} conn={conns.find(c => c.id === sel.id)}
           systems={systems} stores={stores} onClose={() => setSel(null)} act={act} />
+      )}
+      {showOdoo && (
+        <OdooImport onClose={() => setShowOdoo(false)}
+          onDone={() => { setShowOdoo(false); reload(); setDetail(true) }} />
       )}
     </div>
   )

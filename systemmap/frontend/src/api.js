@@ -51,6 +51,9 @@ export const api = {
   createUser: (b) => req('/users', 'POST', b),
   updateUser: (id, b) => req('/users/' + id, 'PUT', b),
   deleteUser: (id) => req('/users/' + id, 'DELETE'),
+
+  odooCheck: (b) => req('/odoo/check', 'POST', b),
+  odooImport: (b) => req('/odoo/import', 'POST', b),
 }
 
 export function exportCSV(name) {

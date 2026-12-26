@@ -46,6 +46,10 @@ func main() {
 	// Zaxira (admin)
 	mux.HandleFunc("POST /api/backup", s.authAdmin(s.backup))
 
+	// Odoo import (admin)
+	mux.HandleFunc("POST /api/odoo/check", s.authAdmin(s.odooCheck))
+	mux.HandleFunc("POST /api/odoo/import", s.authAdmin(s.odooImport))
+
 	// Foydalanuvchilar (admin)
 	mux.HandleFunc("GET /api/users", s.authAdmin(s.listUsers))
 	mux.HandleFunc("POST /api/users", s.authAdmin(s.createUser))
