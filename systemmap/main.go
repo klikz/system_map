@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -20,6 +21,12 @@ var webFS embed.FS
 const dbFile = "systemmap.db"
 
 func main() {
+	// CLI rejim: systemmap.exe --backup — server ishlab turganda ham ishlaydi
+	if len(os.Args) > 1 && os.Args[1] == "--backup" {
+		runBackupOnly()
+		return
+	}
+
 	db, err := sql.Open("sqlite", dbFile+"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)")
 	if err != nil {
 		log.Fatal(err)
@@ -113,6 +120,23 @@ func main() {
 }
 
 // ---- yordamchilar ----
+
+// runBackupOnly — --backup CLI rejimi: SQLite VACUUM INTO orqali xavfsiz nusxa
+func runBackupOnly() {
+	db, err := sql.Open("sqlite", dbFile)
+	if err != nil {
+		log.Fatal("db ochildi emas: ", err)
+	}
+	defer db.Close()
+	if err := os.MkdirAll("backups", 0755); err != nil {
+		log.Fatal(err)
+	}
+	name := "backups/systemmap-" + time.Now().Format("2006-01-02_150405") + ".db"
+	if _, err := db.Exec("VACUUM INTO ?", name); err != nil {
+		log.Fatal("backup yaratilmadi: ", err)
+	}
+	log.Println("Zaxira yaratildi:", name)
+}
 
 func logMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
