@@ -309,6 +309,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 		edges = append(edges, map[string]any{
 			"id": c.ID, "from": from, "to": to, "label": c.Label,
 			"direction": c.Direction, "protocol": c.Protocol, "format": c.Format,
+			"schedule": c.Schedule, "description": c.Description,
 		})
 	}
 	sendJSON(w, 200, map[string]any{"nodes": nodes, "edges": edges})
@@ -350,7 +351,7 @@ func (s *Server) storesList() ([]Store, error) {
 
 func (s *Server) connsList() ([]Connection, error) {
 	rows, err := s.db.Query(`SELECT id,from_system_id,to_system_id,from_store_id,to_store_id,
-		label,direction,protocol,format FROM connections ORDER BY id`)
+		label,direction,protocol,format,schedule,description FROM connections ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +360,7 @@ func (s *Server) connsList() ([]Connection, error) {
 	for rows.Next() {
 		var x Connection
 		if err := rows.Scan(&x.ID, &x.FromSystemID, &x.ToSystemID, &x.FromStoreID, &x.ToStoreID,
-			&x.Label, &x.Direction, &x.Protocol, &x.Format); err != nil {
+			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Description); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
