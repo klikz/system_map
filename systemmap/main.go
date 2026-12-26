@@ -42,6 +42,12 @@ func main() {
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.auth(s.me))
 
+	// Foydalanuvchilar (admin)
+	mux.HandleFunc("GET /api/users", s.authAdmin(s.listUsers))
+	mux.HandleFunc("POST /api/users", s.authAdmin(s.createUser))
+	mux.HandleFunc("PUT /api/users/{id}", s.authAdmin(s.updateUser))
+	mux.HandleFunc("DELETE /api/users/{id}", s.authAdmin(s.deleteUser))
+
 	// CRUD (yozish uchun admin kerak)
 	mux.HandleFunc("GET /api/systems", s.auth(s.listSystems))
 	mux.HandleFunc("POST /api/systems", s.authAdmin(s.createSystem))
