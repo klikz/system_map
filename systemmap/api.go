@@ -186,7 +186,7 @@ func (s *Server) deleteStore(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listConnections(w http.ResponseWriter, r *http.Request) {
 	q := `SELECT id,from_system_id,to_system_id,from_store_id,to_store_id,
-		label,direction,protocol,format,schedule,transform,description,api_url,auth_note,api_method,api_headers,api_response_fields FROM connections`
+		label,direction,protocol,format,schedule,transform,description,api_url,auth_note,api_method,api_headers,api_body,api_response_fields FROM connections`
 	args := []any{}
 	if qq := r.URL.Query().Get("q"); clean(qq) != "" {
 		q += " WHERE label LIKE ?"
@@ -204,7 +204,7 @@ func (s *Server) listConnections(w http.ResponseWriter, r *http.Request) {
 		var x Connection
 		if err := rows.Scan(&x.ID, &x.FromSystemID, &x.ToSystemID, &x.FromStoreID, &x.ToStoreID,
 			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Transform, &x.Description,
-			&x.ApiURL, &x.AuthNote, &x.ApiMethod, &x.ApiHeaders, &x.ApiRespFields); err != nil {
+			&x.ApiURL, &x.AuthNote, &x.ApiMethod, &x.ApiHeaders, &x.ApiBody, &x.ApiRespFields); err != nil {
 			fail(w, 500, err.Error())
 			return
 		}
@@ -231,12 +231,12 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := s.db.Exec(`INSERT INTO connections
-		(from_system_id,to_system_id,from_store_id,to_store_id,label,direction,protocol,format,schedule,transform,description,api_url,auth_note,api_method,api_headers,api_response_fields,created_by)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		(from_system_id,to_system_id,from_store_id,to_store_id,label,direction,protocol,format,schedule,transform,description,api_url,auth_note,api_method,api_headers,api_body,api_response_fields,created_by)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		b.FromSystemID, b.ToSystemID, b.FromStoreID, b.ToStoreID,
 		b.Label, orDefault(b.Direction, "one-way"), b.Protocol, b.Format,
 		b.Schedule, b.Transform, b.Description, b.ApiURL, b.AuthNote,
-		orDefault(b.ApiMethod, "GET"), b.ApiHeaders, orDefault(b.ApiRespFields, "[]"), userFromCtx(r).ID)
+		orDefault(b.ApiMethod, "GET"), b.ApiHeaders, b.ApiBody, orDefault(b.ApiRespFields, "[]"), userFromCtx(r).ID)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -256,10 +256,10 @@ func (s *Server) updateConnection(w http.ResponseWriter, r *http.Request) {
 	s.saveRevision(r, "connection", id)
 	_, err = s.db.Exec(`UPDATE connections SET from_system_id=?,to_system_id=?,
 		from_store_id=?,to_store_id=?,label=?,direction=?,protocol=?,format=?,
-		schedule=?,transform=?,description=?,api_url=?,auth_note=?,api_method=?,api_headers=?,api_response_fields=?,updated_at=datetime('now') WHERE id=?`,
+		schedule=?,transform=?,description=?,api_url=?,auth_note=?,api_method=?,api_headers=?,api_body=?,api_response_fields=?,updated_at=datetime('now') WHERE id=?`,
 		b.FromSystemID, b.ToSystemID, b.FromStoreID, b.ToStoreID,
 		b.Label, b.Direction, b.Protocol, b.Format, b.Schedule, b.Transform,
-		b.Description, b.ApiURL, b.AuthNote, b.ApiMethod, b.ApiHeaders, b.ApiRespFields, id)
+		b.Description, b.ApiURL, b.AuthNote, b.ApiMethod, b.ApiHeaders, b.ApiBody, b.ApiRespFields, id)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -315,6 +315,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 			"schedule": c.Schedule, "description": c.Description,
 			"api_url": c.ApiURL, "auth_note": c.AuthNote,
 			"api_method": c.ApiMethod, "api_headers": c.ApiHeaders,
+			"api_body": c.ApiBody,
 			"api_response_fields": c.ApiRespFields,
 		})
 	}
@@ -357,7 +358,7 @@ func (s *Server) storesList() ([]Store, error) {
 
 func (s *Server) connsList() ([]Connection, error) {
 	rows, err := s.db.Query(`SELECT id,from_system_id,to_system_id,from_store_id,to_store_id,
-		label,direction,protocol,format,schedule,description,api_url,auth_note,api_method,api_headers,api_response_fields FROM connections ORDER BY id`)
+		label,direction,protocol,format,schedule,description,api_url,auth_note,api_method,api_headers,api_body,api_response_fields FROM connections ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -367,7 +368,7 @@ func (s *Server) connsList() ([]Connection, error) {
 		var x Connection
 		if err := rows.Scan(&x.ID, &x.FromSystemID, &x.ToSystemID, &x.FromStoreID, &x.ToStoreID,
 			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Description,
-			&x.ApiURL, &x.AuthNote, &x.ApiMethod, &x.ApiHeaders, &x.ApiRespFields); err != nil {
+			&x.ApiURL, &x.AuthNote, &x.ApiMethod, &x.ApiHeaders, &x.ApiBody, &x.ApiRespFields); err != nil {
 			return nil, err
 		}
 		out = append(out, x)

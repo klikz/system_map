@@ -65,6 +65,7 @@ type Connection struct {
 	AuthNote     string `json:"auth_note"` // auth izohi, masalan: "Bearer Token"
 	ApiMethod    string `json:"api_method"`  // GET/POST/PUT/...
 	ApiHeaders   string `json:"api_headers"` // qo'shimcha header'lar
+	ApiBody      string `json:"api_body"`    // request body (JSON example)
 	ApiRespFields string `json:"api_response_fields"` // JSON: qaytuvchi field'lar [{name,note}]
 }
 
@@ -155,6 +156,7 @@ CREATE TABLE IF NOT EXISTS annotations (
 	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_y REAL NOT NULL DEFAULT 0")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_method TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_headers TEXT NOT NULL DEFAULT ''")
+	db.Exec("ALTER TABLE connections ADD COLUMN api_body TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_response_fields TEXT NOT NULL DEFAULT '[]'")
 	return nil
 }

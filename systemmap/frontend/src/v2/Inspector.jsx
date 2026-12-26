@@ -248,6 +248,8 @@ function ConnInspector({ c, isNew, systems, stores, act, onClose, isAdmin }) {
       </select>
       <label>Qo'shimcha header'lar</label>
       <input placeholder="Content-Type: application/json" value={f.api_headers || ''} onChange={e => setF({ ...f, api_headers: e.target.value })} />
+      <label>📤 Request body (JSON)</label>
+      <textarea rows={4} placeholder='{"workshop_id": 1, "limit": 100}' value={f.api_body || ''} onChange={e => setF({ ...f, api_body: e.target.value })} style={{ fontFamily: 'Consolas, monospace', fontSize: 11 }} />
 
       <label>📥 Qaytish field'lari (response)</label>
       {respFields.map((rf, i) => (

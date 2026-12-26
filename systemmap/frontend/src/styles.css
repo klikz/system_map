@@ -259,6 +259,11 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); }
 .v2-modal-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 22px; border-top: 1px solid var(--border); }
 .v2-badge-method { background: #164e63; color: #67e8f9; padding: 2px 10px; border-radius: 6px; font-size: 12px; }
 .v2-fields-box { background: #0d1729; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 4px 0; }
+.v2-body-box {
+  background: #0d1729; border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; margin: 0; font-family: Consolas, monospace; font-size: 11px;
+  color: #a5f3fc; white-space: pre-wrap; word-break: break-word; max-width: 380px; max-height: 160px; overflow-y: auto;
+}
 
 /* react-flow dark fix */
 .react-flow__attribution { display: none; }

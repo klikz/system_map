@@ -364,6 +364,12 @@ function MapInner({ me }) {
               {popup.conn.api_headers && (
                 <div className="v2-prow"><span>Header'lar</span><code>{popup.conn.api_headers}</code></div>
               )}
+              {popup.conn.api_body && (
+                <div className="v2-prow" style={{ alignItems: 'flex-start' }}>
+                  <span>Body</span>
+                  <pre className="v2-body-box">{popup.conn.api_body}</pre>
+                </div>
+              )}
               {popup.conn.protocol && (
                 <div className="v2-prow"><span>Protokol</span><b>{popup.conn.protocol}</b></div>
               )}
