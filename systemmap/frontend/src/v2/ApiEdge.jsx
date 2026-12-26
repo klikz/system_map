@@ -29,10 +29,12 @@ export function ApiEdge({
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             borderColor: color,
           }}
-          title={data.conn?.label || 'Bog\'liqlik'}
-          onClick={e => { e.stopPropagation(); data.onOpenConn(data.conn) }}
+          title={data.conn?.api_url
+            ? 'API: ' + data.conn.api_url + '\n(bosib yuborish/qaytarish ma\'lumotlarini ko\'ring)'
+            : (data.conn?.label || 'Bog\'liqlik — bosib tahrirlang')}
+          onClick={e => { e.stopPropagation(); data.onOpenConn(data.conn, e.clientX, e.clientY) }}
         >
-          {hasApi ? '⚡' : '🔗'}
+          <span className="v2-edge-icon-glyph">{hasApi ? '⚡' : '🔗'}</span>
         </div>
       </EdgeLabelRenderer>
     </>

@@ -159,9 +159,22 @@ function SystemInspector({ s, stores, conns, act, onClose, isAdmin }) {
 // ---------- Bog'liqlik (forma) ----------
 function ConnInspector({ c, isNew, systems, stores, act, onClose, isAdmin }) {
   const [f, setF] = useState(c)
-  useEffect(() => { setF(c) }, [c])
+  const [respFields, setRespFields] = useState([])
+  useEffect(() => {
+    setF(c)
+    try {
+      const v = typeof c?.api_response_fields === 'string' ? JSON.parse(c.api_response_fields || '[]') : (c?.api_response_fields || [])
+      setRespFields(Array.isArray(v) ? v : [])
+    } catch { setRespFields([]) }
+  }, [c])
   if (!c) return null
   const storesOf = sid => stores.filter(st => st.system_id === sid)
+
+  function save() {
+    const payload = { ...f, api_response_fields: JSON.stringify(respFields) }
+    if (isNew) return act(async () => { await api.createConnection(payload); onClose() })
+    return act(() => api.updateConnection(c.id, payload))
+  }
 
   if (!isAdmin) {
     return (
@@ -229,18 +242,32 @@ function ConnInspector({ c, isNew, systems, stores, act, onClose, isAdmin }) {
       <input placeholder="https://.../api/products?workshop_id=:id" value={f.api_url || ''} onChange={e => setF({ ...f, api_url: e.target.value })} />
       <label>Auth (header)</label>
       <input placeholder="Bearer Token" value={f.auth_note || ''} onChange={e => setF({ ...f, auth_note: e.target.value })} />
+      <label>Metod</label>
+      <select value={f.api_method || 'GET'} onChange={e => setF({ ...f, api_method: e.target.value })}>
+        {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => <option key={m} value={m}>{m}</option>)}
+      </select>
+      <label>Qo'shimcha header'lar</label>
+      <input placeholder="Content-Type: application/json" value={f.api_headers || ''} onChange={e => setF({ ...f, api_headers: e.target.value })} />
+
+      <label>📥 Qaytish field'lari (response)</label>
+      {respFields.map((rf, i) => (
+        <div key={i} className="v2-frow">
+          <input placeholder="nom" value={rf.name || ''} onChange={e => setRespFields(respFields.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+          <input placeholder="izoh" value={rf.note || ''} onChange={e => setRespFields(respFields.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} />
+          <button className="btn btn-sm btn-danger" onClick={() => setRespFields(respFields.filter((_, j) => j !== i))}>✕</button>
+        </div>
+      ))}
+      <button className="btn btn-sm" onClick={() => setRespFields([...respFields, { name: '', note: '' }])}>+ Field qo'shish</button>
+
       <label>Qanday ma'lumot o'tadi?</label>
       <textarea rows={2} value={f.description || ''} onChange={e => setF({ ...f, description: e.target.value })} />
 
       <div className="v2-btnrow">
         {isNew ? (
-          <button className="btn btn-accent btn-sm" onClick={() => act(async () => {
-            await api.createConnection(f)
-            onClose()
-          })}>💾 Yaratish</button>
+          <button className="btn btn-accent btn-sm" onClick={save}>💾 Yaratish</button>
         ) : (
           <>
-            <button className="btn btn-accent btn-sm" onClick={() => act(() => api.updateConnection(c.id, f))}>💾 Saqlash</button>
+            <button className="btn btn-accent btn-sm" onClick={save}>💾 Saqlash</button>
             <button className="btn btn-danger btn-sm" onClick={() => act(async () => { await api.deleteConnection(c.id); onClose() })}>🗑</button>
           </>
         )}

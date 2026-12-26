@@ -338,7 +338,7 @@ function MapInner({ me }) {
       )}
 
       {popup && (
-        <div className="v2-popup" style={{ left: Math.min(popup.x, window.innerWidth - 360), top: Math.min(popup.y, window.innerHeight - 300) }}>
+        <div className="v2-popup" style={{ left: Math.min(popup.x, window.innerWidth - 380), top: Math.min(popup.y, window.innerHeight - 420) }}>
           <div className="v2-popup-head">
             <b>⚡ Ma'lumot almashinuv API</b>
             <button className="v2-x" onClick={() => setPopup(null)}>✕</button>
@@ -347,14 +347,40 @@ function MapInner({ me }) {
             <div className="v2-prow"><span>Nomi</span><b>{popup.conn.label || '—'}</b></div>
             <div className="v2-prow"><span>Manba</span><b>{sysName(systems, stores, popup.conn.from_system_id, popup.conn.from_store_id)}</b></div>
             <div className="v2-prow"><span>Manzil</span><b>{sysName(systems, stores, popup.conn.to_system_id, popup.conn.to_store_id)}</b></div>
+
+            <div className="v2-sec v2-sec-send">📤 YUBORISH (Request)</div>
             {popup.conn.api_url && (
-              <div className="v2-prow"><span>API URL</span><code>{popup.conn.api_url}</code></div>
+              <div className="v2-prow"><span>URL</span><code>{popup.conn.api_url}</code></div>
             )}
+            <div className="v2-prow"><span>Metod</span><b>{popup.conn.api_method || 'GET'}</b></div>
             {popup.conn.auth_note && (
               <div className="v2-prow"><span>Auth</span><code>{popup.conn.auth_note}</code></div>
             )}
-            <div className="v2-prow"><span>Protokol / Format</span><b>{[popup.conn.protocol, popup.conn.format].filter(Boolean).join(' · ') || '—'}</b></div>
-            <div className="v2-prow"><span>Jadval</span><b>{popup.conn.schedule || '—'}</b></div>
+            {popup.conn.api_headers && (
+              <div className="v2-prow"><span>Header'lar</span><code>{popup.conn.api_headers}</code></div>
+            )}
+            {popup.conn.protocol && (
+              <div className="v2-prow"><span>Protokol</span><b>{popup.conn.protocol}</b></div>
+            )}
+
+            <div className="v2-sec v2-sec-recv">📥 QAYTARISH (Response)</div>
+            <div className="v2-prow"><span>Format</span><b>{popup.conn.format || '—'}</b></div>
+            {parseRespFields(popup.conn.api_response_fields).length > 0 && (
+              <div className="v2-prow" style={{ alignItems: 'flex-start' }}>
+                <span>Field'lar</span>
+                <div>
+                  {parseRespFields(popup.conn.api_response_fields).map((f, i) => (
+                    <div key={i} className="v2-rf">
+                      <code>{f.name}</code>
+                      {f.note && <span> — {f.note}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {popup.conn.schedule && (
+              <div className="v2-prow"><span>Jadval</span><b>{popup.conn.schedule}</b></div>
+            )}
             {popup.conn.transform && (
               <div className="v2-prow"><span>Transform</span><b>{popup.conn.transform}</b></div>
             )}
@@ -383,4 +409,12 @@ function MapInner({ me }) {
     const st = stores.find(x => x.id === storeId)
     return s.name + ' › ' + (st?.name || '?')
   }
+}
+
+function parseRespFields(raw) {
+  if (!raw) return []
+  try {
+    const v = typeof raw === 'string' ? JSON.parse(raw) : raw
+    return Array.isArray(v) ? v : []
+  } catch { return [] }
 }

@@ -63,6 +63,9 @@ type Connection struct {
 	Description  string `json:"description"`
 	ApiURL       string `json:"api_url"`  // request shabloni, masalan: https://.../api/products?workshop_id=:id
 	AuthNote     string `json:"auth_note"` // auth izohi, masalan: "Bearer Token"
+	ApiMethod    string `json:"api_method"`  // GET/POST/PUT/...
+	ApiHeaders   string `json:"api_headers"` // qo'shimcha header'lar
+	ApiRespFields string `json:"api_response_fields"` // JSON: qaytuvchi field'lar [{name,note}]
 }
 
 // ---------- migratsiya va seed ----------
@@ -150,6 +153,9 @@ CREATE TABLE IF NOT EXISTS annotations (
 	db.Exec("ALTER TABLE connections ADD COLUMN auth_note TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_x REAL NOT NULL DEFAULT 0")
 	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_y REAL NOT NULL DEFAULT 0")
+	db.Exec("ALTER TABLE connections ADD COLUMN api_method TEXT NOT NULL DEFAULT ''")
+	db.Exec("ALTER TABLE connections ADD COLUMN api_headers TEXT NOT NULL DEFAULT ''")
+	db.Exec("ALTER TABLE connections ADD COLUMN api_response_fields TEXT NOT NULL DEFAULT '[]'")
 	return nil
 }
 
