@@ -12,8 +12,6 @@ import Inspector from './Inspector'
 import Sidebar from './Sidebar'
 import ContextMenu from './ContextMenu'
 import Palette from './Palette'
-import OdooImport from '../OdooImport'
-import DataImport from '../DataImport'
 
 const nodeTypes = { system: SystemNode, block: BlockNode, portal: PortalNode }
 const edgeTypes = { api: ApiEdge, fieldEdge: FieldEdge }
@@ -47,8 +45,6 @@ function MapInner({ me }) {
   const [palette, setPalette] = useState(false)
   const [popup, setPopup] = useState(null)
   const [err, setErr] = useState('')
-  const [showOdoo, setShowOdoo] = useState(false)
-  const [showData, setShowData] = useState(false)
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
   const rf = useReactFlow()
@@ -297,7 +293,6 @@ function MapInner({ me }) {
       <Sidebar
         systems={systems} stores={stores} conns={conns} sel={sel} isAdmin={isAdmin}
         onSelect={setSel} onAddBlock={addBlock} onAddSystem={addSystem}
-        onOdoo={() => setShowOdoo(true)} onData={() => setShowData(true)}
         onExportCSV={exportCSV} onExportXLSX={exportXLSX}
       />
 
@@ -442,9 +437,6 @@ function MapInner({ me }) {
           </div>
         </div>
       )}
-
-      {showOdoo && <OdooImport onClose={() => setShowOdoo(false)} onDone={() => { setShowOdoo(false); reload() }} />}
-      {showData && <DataImport systems={systems} onClose={() => setShowData(false)} onDone={() => { setShowData(false); reload() }} />}
     </div>
   )
 
