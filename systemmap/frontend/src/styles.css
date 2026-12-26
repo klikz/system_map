@@ -141,10 +141,13 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); }
   width: 32px; height: 32px; border-radius: 50%;
   background: #0f172a; border: 2px solid #64748b;
   display: flex; align-items: center; justify-content: center;
-  transition: transform .1s; z-index: 10;
+  z-index: 10;
+  transition: scale .12s ease;
 }
-.v2-edge-icon-glyph { font-size: 15px; }
-.v2-edge-icon:hover { transform: translate(-50%, -50%) scale(1.3) !important; }
+.v2-edge-icon-glyph { font-size: 15px; pointer-events: none; }
+/* MUHIM: hover'da faqat scale — transform (joylashuv) ga tegmaymiz,
+   aks holda icon boshqa joyga "sakrab" ketardi */
+.v2-edge-icon:hover { scale: 1.3; }
 .v2-edge-icon.has-api { border-color: #fbbf24; box-shadow: 0 0 14px #fbbf2477; animation: v2pulse 2s infinite; }
 .v2-edge-icon.sel { box-shadow: 0 0 0 3px #22d3ee66; }
 @keyframes v2pulse {
