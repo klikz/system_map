@@ -59,8 +59,17 @@ export const api = {
   introspectPostgres: (b) => req('/introspect/postgres', 'POST', b),
   introspectOData: (b) => req('/introspect/odata', 'POST', b),
   introspectImport: (b) => req('/introspect/import', 'POST', b),
+
+  annotations: () => req('/annotations'),
+  createAnnotation: (b) => req('/annotations', 'POST', b),
+  updateAnnotation: (id, b) => req('/annotations/' + id, 'PUT', b),
+  deleteAnnotation: (id) => req('/annotations/' + id, 'DELETE'),
 }
 
 export function exportCSV(name) {
   window.open('/api/export/' + name + '.csv', '_blank')
+}
+
+export function exportXLSX() {
+  window.open('/api/export/all.xlsx', '_blank')
 }

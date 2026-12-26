@@ -85,6 +85,13 @@ func main() {
 	mux.HandleFunc("GET /api/export/systems.csv", s.auth(s.exportSystems))
 	mux.HandleFunc("GET /api/export/stores.csv", s.auth(s.exportStores))
 	mux.HandleFunc("GET /api/export/connections.csv", s.auth(s.exportConnections))
+	mux.HandleFunc("GET /api/export/all.xlsx", s.auth(s.exportXLSX))
+
+	// Annotatsiyalar
+	mux.HandleFunc("GET /api/annotations", s.auth(s.listAnnotations))
+	mux.HandleFunc("POST /api/annotations", s.authAdmin(s.createAnnotation))
+	mux.HandleFunc("PUT /api/annotations/{id}", s.authAdmin(s.updateAnnotation))
+	mux.HandleFunc("DELETE /api/annotations/{id}", s.authAdmin(s.deleteAnnotation))
 
 	// Qidiruv
 	mux.HandleFunc("GET /api/search/systems", s.auth(s.searchSystems))

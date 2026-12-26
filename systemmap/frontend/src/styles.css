@@ -76,3 +76,22 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); }
 .badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
 .badge.admin { background: #164e63; color: #67e8f9; }
 .badge.viewer { background: var(--surface2); color: var(--muted); }
+
+/* ---------- Hisobot (bosma/PDF) ---------- */
+.report { background: #fff; color: #111; border-radius: 8px; padding: 32px 36px; max-width: 900px; }
+.report h1 { font-size: 20px; margin-bottom: 4px; color: #111; }
+.report .rdate { font-size: 12px; color: #555; margin-bottom: 20px; }
+.report h2 { font-size: 15px; margin: 22px 0 8px; color: #714B67; }
+.report table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.report th { background: #f3eef2; color: #714B67; text-align: left; padding: 6px 8px; border: 1px solid #ddd; font-size: 11px; }
+.report td { padding: 5px 8px; border: 1px solid #e5e5e5; color: #222; }
+.report .rfoot { margin-top: 24px; font-size: 11px; color: #888; text-align: right; }
+
+@media print {
+  body { background: #fff; }
+  .top, .no-print, .side, .panel, .toolbar { display: none !important; }
+  .layout, .page { display: block; height: auto; overflow: visible; padding: 0; }
+  .report { box-shadow: none; border-radius: 0; max-width: 100%; padding: 0; }
+  .report table { page-break-inside: auto; }
+  .report tr { page-break-inside: avoid; }
+}

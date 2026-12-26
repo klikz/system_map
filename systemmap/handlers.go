@@ -127,7 +127,15 @@ CREATE TABLE IF NOT EXISTS revisions (
 	snapshot TEXT NOT NULL,
 	created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX IF NOT EXISTS idx_revisions_entity ON revisions(entity, entity_id);`
+CREATE INDEX IF NOT EXISTS idx_revisions_entity ON revisions(entity, entity_id);
+CREATE TABLE IF NOT EXISTS annotations (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	x REAL NOT NULL DEFAULT 0,
+	y REAL NOT NULL DEFAULT 0,
+	text TEXT NOT NULL,
+	color TEXT NOT NULL DEFAULT '#fbbf24',
+	created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);`
 	_, err := db.Exec(schema)
 	if err != nil {
 		return err

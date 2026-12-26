@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { DataSet } from 'vis-data'
 import { Network } from 'vis-network'
-import { api, exportCSV } from './api'
+import { api, exportCSV, exportXLSX } from './api'
 import OdooImport from './OdooImport'
 import DataImport from './DataImport'
 
@@ -28,6 +28,10 @@ export default function MapPage({ me }) {
   const [tip, setTip] = useState(null)
   const [showOdoo, setShowOdoo] = useState(false)
   const [showData, setShowData] = useState(false)
+  const [annotations, setAnnotations] = useState([])
+  const [annMode, setAnnMode] = useState(false)
+  const annModeRef = useRef(false)
+  useEffect(() => { annModeRef.current = annMode }, [annMode])
   const canvasRef = useRef(null)
   const netRef = useRef(null)
 
@@ -35,8 +39,11 @@ export default function MapPage({ me }) {
 
   const reload = useCallback(async () => {
     try {
-      const [g, s, st, c] = await Promise.all([api.graph(), api.systems(), api.stores(), api.connections()])
-      setGraph(g); setSystems(s); setStores(st); setConns(c); setErr('')
+      const [g, s, st, c, an] = await Promise.all([
+        api.graph(), api.systems(), api.stores(), api.connections(),
+        api.annotations().catch(() => []),
+      ])
+      setGraph(g); setSystems(s); setStores(st); setConns(c); setAnnotations(an || []); setErr('')
     } catch (e) {
       if (e.code === 401) throw e
       setErr(e.message)
@@ -137,6 +144,15 @@ export default function MapPage({ me }) {
       })
     }
 
+    // Annotatsiyalar — erkin matnli yorliqlar
+    annotations.forEach(a => nodes.push({
+      id: 'ann' + a.id,
+      label: a.text.length > 24 ? a.text.slice(0, 24) + '…' : a.text,
+      shape: 'box', x: a.x, y: a.y,
+      color: { background: a.color || '#fbbf24', border: '#92400e', highlight: { background: '#fde68a', border: '#92400e' } },
+      font: { color: '#1e293b', size: 11 }, margin: 6, borderWidth: 1, _ann: a,
+    }))
+
     const network = new Network(canvasRef.current, {
       nodes: new DataSet(nodes), edges: new DataSet(edges),
     }, {
@@ -168,15 +184,22 @@ export default function MapPage({ me }) {
     network.on('click', params => {
       if (params.nodes.length) {
         const n = nodes.find(x => x.id === params.nodes[0])
+        if (n?._ann) { setSel({ type: 'ann', id: n._ann.id }); return }
         if (n?._raw) setSel({ type: n._raw.type, id: n._raw.type === 'store' ? n._raw.id - 100000 : n._raw.id })
       } else if (params.edges.length) {
         const e = edges.find(x => x.id === params.edges[0])
         if (e?._raw) setSel({ type: 'conn', id: e._raw.id })
+      } else if (annModeRef.current && params.pointer) {
+        const pos = network.DOMtoCanvas(params.pointer.DOM)
+        const text = window.prompt('Annotatsiya matni:')
+        if (text && text.trim()) {
+          act(() => api.createAnnotation({ x: pos.x, y: pos.y, text: text.trim() }))
+        }
       }
     })
     netRef.current = network
     return () => { network.destroy(); netRef.current = null }
-  }, [graph, systems, stores, detail])
+  }, [graph, systems, stores, detail, annotations])
 
   async function act(fn) {
     try { await fn(); await reload() } catch (e) { setErr(e.message) }
@@ -221,6 +244,7 @@ export default function MapPage({ me }) {
         ))}
         <h4>Eksport</h4>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <button className="btn btn-sm btn-accent" onClick={exportXLSX}>⬇ Barchasi (Excel .xlsx)</button>
           <button className="btn btn-sm" onClick={() => exportCSV('tizimlar')}>⬇ Tizimlar CSV</button>
           <button className="btn btn-sm" onClick={() => exportCSV('malumot_joylari')}>⬇ Ma'lumot joylari CSV</button>
           <button className="btn btn-sm" onClick={() => exportCSV('boglanishlar')}>⬇ Bog'liqliklar CSV</button>
@@ -239,6 +263,13 @@ export default function MapPage({ me }) {
           <button className="btn btn-sm" onClick={() => setDetail(d => !d)}>
             {detail ? '⊟ Tizimlar ko\'rinishi' : '⊞ Batafsil (store\'lar)'}
           </button>
+          {isAdmin && (
+            <button className={'btn btn-sm' + (annMode ? ' btn-accent' : '')}
+              onClick={() => setAnnMode(m => !m)}
+              title="Yoniq holatda: xaritani bosib yangi yorliq qo'shasiz">
+              📌 Annotatsiya
+            </button>
+          )}
           {netRef.current && <button className="btn btn-sm" onClick={() => netRef.current.fit({ animation: true })}>⤢ Moslash</button>}
         </div>
         {err && <div style={{ position: 'absolute', bottom: 12, left: 12, color: '#f87171', fontSize: 12, zIndex: 5 }}>{err}</div>}
@@ -273,6 +304,29 @@ export default function MapPage({ me }) {
         <DataImport systems={systems} onClose={() => setShowData(false)}
           onDone={() => { setShowData(false); reload(); setDetail(true) }} />
       )}
+      {sel?.type === 'ann' && (
+        <AnnotationPanel ann={annotations.find(a => a.id === sel.id)}
+          onClose={() => setSel(null)} act={act} />
+      )}
+    </div>
+  )
+}
+
+// ---------- Annotatsiya paneli ----------
+function AnnotationPanel({ ann, onClose, act }) {
+  const [text, setText] = useState(ann?.text || '')
+  if (!ann) return null
+  return (
+    <div className="panel">
+      <h3>📌 Annotatsiya</h3>
+      <div className="sub">ID: {ann.id}</div>
+      <label>Matn</label>
+      <textarea rows={3} value={text} onChange={e => setText(e.target.value)} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        <button className="btn btn-accent btn-sm" onClick={() => act(() => api.updateAnnotation(ann.id, { ...ann, text }).then(onClose))}>💾 Saqlash</button>
+        <button className="btn btn-danger btn-sm" onClick={() => act(async () => { await api.deleteAnnotation(ann.id); onClose() })}>🗑</button>
+      </div>
+      <button className="btn btn-sm" style={{ marginTop: 14, width: '100%' }} onClick={onClose}>Yopish</button>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import Login from './Login'
 import MapPage from './MapPage'
 import HistoryPage from './HistoryPage'
 import UsersPage from './UsersPage'
+import ReportPage from './ReportPage'
 
 export default function App() {
   const [me, setMe] = useState(undefined) // undefined = yuklanmoqda
@@ -37,6 +38,7 @@ export default function App() {
         <nav>
           <a className={tab === 'map' ? 'on' : ''} onClick={() => setTab('map')}>Xarita</a>
           <a className={tab === 'history' ? 'on' : ''} onClick={() => setTab('history')}>Tarix</a>
+          <a className={tab === 'report' ? 'on' : ''} onClick={() => setTab('report')}>Hisobot</a>
           {me.role === 'admin' &&
             <a className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Foydalanuvchilar</a>}
         </nav>
@@ -48,6 +50,7 @@ export default function App() {
       </div>
       {tab === 'map' && <MapPage me={me} />}
       {tab === 'history' && <HistoryPage />}
+      {tab === 'report' && <ReportPage />}
       {tab === 'users' && me.role === 'admin' && <UsersPage me={me} />}
     </>
   )
