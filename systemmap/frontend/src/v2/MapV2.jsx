@@ -88,6 +88,8 @@ function MapInner({ me }) {
     const newNodes = []
     const newEdges = []
     const rects = []
+    // Bog'liqlik tanlanganda uning ikki uchidagi blok/tizim ham belgilanadi
+    const selConn = sel?.type === 'conn' ? conns.find(c => c.id === sel.id) : null
 
     if (!focus) {
       // --- Barcha tizimlar ko'rinishi ---
@@ -113,7 +115,7 @@ function MapInner({ me }) {
             onFocus: id => { setFocus(id); setSel(null) },
             onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
           },
-          selected: sel?.type === 'system' && sel.id === s.id,
+          selected: (sel?.type === 'system' && sel.id === s.id) || !!(selConn && ((selConn.from_store_id == null && selConn.from_system_id === s.id) || (selConn.to_store_id == null && selConn.to_system_id === s.id))),
         })
         ;(bySys[s.id] || []).forEach((st, j) => {
           const auto = !st.pos_x && !st.pos_y
@@ -125,7 +127,7 @@ function MapInner({ me }) {
               block: st, isAdmin,
               onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })),
             },
-            selected: sel?.type === 'block' && sel.id === st.id,
+            selected: (sel?.type === 'block' && sel.id === st.id) || !!(selConn && (selConn.from_store_id === st.id || selConn.to_store_id === st.id)),
           })
         })
       })
@@ -144,7 +146,7 @@ function MapInner({ me }) {
             onFocus: () => setFocus(null),
             onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
           },
-          selected: sel?.type === 'system' && sel.id === s.id,
+          selected: (sel?.type === 'system' && sel.id === s.id) || !!(selConn && ((selConn.from_store_id == null && selConn.from_system_id === s.id) || (selConn.to_store_id == null && selConn.to_system_id === s.id))),
         })
         list.forEach((st, j) => {
           newNodes.push({
@@ -152,7 +154,7 @@ function MapInner({ me }) {
             position: { x: 24 + (j % 3) * 240, y: SYS_HEAD + 16 + Math.floor(j / 3) * 66 },
             style: { width: BLK_W, height: BLK_H },
             data: { block: st, isAdmin, onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })) },
-            selected: sel?.type === 'block' && sel.id === st.id,
+            selected: (sel?.type === 'block' && sel.id === st.id) || !!(selConn && (selConn.from_store_id === st.id || selConn.to_store_id === st.id)),
           })
         })
         systems.filter(x => x.id !== focus).forEach((os, i) => {
