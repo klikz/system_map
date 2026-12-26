@@ -41,6 +41,10 @@ func main() {
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.auth(s.me))
+	mux.HandleFunc("POST /api/auth/change-password", s.auth(s.changePassword))
+
+	// Zaxira (admin)
+	mux.HandleFunc("POST /api/backup", s.authAdmin(s.backup))
 
 	// Foydalanuvchilar (admin)
 	mux.HandleFunc("GET /api/users", s.authAdmin(s.listUsers))

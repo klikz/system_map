@@ -22,8 +22,16 @@ export default function App() {
     setTab('map')
   }
 
+  async function doBackup() {
+    try {
+      const r = await api.backup()
+      alert('Zaxira yaratildi: ' + r.file)
+    } catch (e) { alert(e.message) }
+  }
+
   return (
     <>
+      {me.must_change && <ChangePasswordModal me={me} onDone={() => api.me().then(setMe).catch(() => {})} />}
       <div className="top">
         <span className="lg">◈ TIZIMLAR XARITASI</span>
         <nav>
@@ -33,6 +41,7 @@ export default function App() {
             <a className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Foydalanuvchilar</a>}
         </nav>
         <span className="who">
+          {me.role === 'admin' && <button className="btn btn-sm" onClick={doBackup}>💾 Zaxira</button>}
           <span className={'badge ' + me.role}>{me.username} · {me.role}</span>
           <button className="btn btn-sm" onClick={logout}>Chiqish</button>
         </span>
@@ -41,5 +50,43 @@ export default function App() {
       {tab === 'history' && <HistoryPage />}
       {tab === 'users' && me.role === 'admin' && <UsersPage me={me} />}
     </>
+  )
+}
+
+// Majburiy parol uzlash oynasi (must_change)
+function ChangePasswordModal({ me, onDone }) {
+  const [oldP, setOldP] = useState('')
+  const [newP, setNewP] = useState('')
+  const [newP2, setNewP2] = useState('')
+  const [err, setErr] = useState('')
+
+  async function submit(e) {
+    e.preventDefault()
+    if (newP !== newP2) { setErr('Yangi parollar mos emas'); return }
+    try {
+      await api.changePassword(oldP, newP)
+      onDone()
+    } catch (ex) { setErr(ex.message) }
+  }
+
+  return (
+    <div className="login-wrap" style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.6)' }}>
+      <form className="login-box" onSubmit={submit}>
+        <h1>🔐 Parolni uzlash majburiy</h1>
+        <div className="sub">{me.username} — standart parol hali uzgartirilmagan</div>
+        <label>Eski parol</label>
+        <input type="password" value={oldP} onChange={e => setOldP(e.target.value)} autoFocus />
+        <label>Yangi parol (≥6 belgi)</label>
+        <input type="password" value={newP} onChange={e => setNewP(e.target.value)} />
+        <label>Yangi parolni takrorlang</label>
+        <input type="password" value={newP2} onChange={e => setNewP2(e.target.value)} />
+        {err && <div className="err">{err}</div>}
+        <div style={{ marginTop: 18 }}>
+          <button className="btn btn-accent" style={{ width: '100%' }} disabled={!oldP || newP.length < 6}>
+            Uzlash va davom etish
+          </button>
+        </div>
+      </form>
+    </div>
   )
 }

@@ -77,15 +77,17 @@ func checkPassword(password, encoded string) bool {
 func (s *Server) verifyLogin(username, password string) (*User, error) {
 	var u User
 	var hash string
+	var mc int
 	err := s.db.QueryRow(
-		"SELECT id, username, role, password_hash FROM users WHERE username=?",
-		username).Scan(&u.ID, &u.Username, &u.Role, &hash)
+		"SELECT id, username, role, password_hash, must_change FROM users WHERE username=?",
+		username).Scan(&u.ID, &u.Username, &u.Role, &hash, &mc)
 	if err != nil {
 		return nil, err
 	}
 	if !checkPassword(password, hash) {
 		return nil, errors.New("parol xato")
 	}
+	u.MustChange = mc == 1
 	return &u, nil
 }
 
@@ -96,7 +98,7 @@ func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 func signToken(u *User) (string, error) {
 	head := b64url([]byte(`{"alg":"HS256","typ":"JWT"}`))
 	payload, _ := json.Marshal(map[string]any{
-		"uid": u.ID, "sub": u.Username, "role": u.Role,
+		"uid": u.ID, "sub": u.Username, "role": u.Role, "mc": u.MustChange,
 		"exp": time.Now().Add(tokenTTL).Unix(),
 	})
 	signing := head + "." + b64url(payload)
@@ -124,6 +126,7 @@ func verifyToken(token string, db *sql.DB) (*User, error) {
 		UID  int    `json:"uid"`
 		Sub  string `json:"sub"`
 		Role string `json:"role"`
+		MC   bool   `json:"mc"`
 		Exp  int64  `json:"exp"`
 	}
 	if err := json.Unmarshal(payload, &claims); err != nil {
@@ -132,5 +135,5 @@ func verifyToken(token string, db *sql.DB) (*User, error) {
 	if time.Now().Unix() > claims.Exp {
 		return nil, errors.New("muddati tugagan")
 	}
-	return &User{ID: claims.UID, Username: claims.Sub, Role: claims.Role}, nil
+	return &User{ID: claims.UID, Username: claims.Sub, Role: claims.Role, MustChange: claims.MC}, nil
 }

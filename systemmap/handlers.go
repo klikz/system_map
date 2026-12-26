@@ -20,9 +20,10 @@ type Server struct {
 // ---------- modellar ----------
 
 type User struct {
-	ID       int    `json:"id"`
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	ID         int    `json:"id"`
+	Username   string `json:"username"`
+	Role       string `json:"role"`
+	MustChange bool   `json:"must_change"`
 }
 
 type System struct {
@@ -128,7 +129,12 @@ CREATE TABLE IF NOT EXISTS revisions (
 );
 CREATE INDEX IF NOT EXISTS idx_revisions_entity ON revisions(entity, entity_id);`
 	_, err := db.Exec(schema)
-	return err
+	if err != nil {
+		return err
+	}
+	// Mavjud bazalarga ustun qo'shish (bo'lsa xato beradi — e'tiborsiz)
+	db.Exec("ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0")
+	return nil
 }
 
 func seedAdmin(db *sql.DB) error {
@@ -137,19 +143,35 @@ func seedAdmin(db *sql.DB) error {
 	if err != nil {
 		return err
 	}
-	if n > 0 {
+	if n == 0 {
+		hash, err := hashPassword("admin123") // birinchi kirishdan keyin uzlash kerak!
+		if err != nil {
+			return err
+		}
+		_, err = db.Exec("INSERT INTO users(username,password_hash,role,must_change) VALUES(?,?,?,1)",
+			"admin", hash, "admin")
+		if err != nil {
+			return err
+		}
+		log.Println("DIQQAT: boshlang'ich admin — login: admin / parol: admin123 (darhol uzlasting!)")
 		return nil
 	}
-	hash, err := hashPassword("admin123") // birinchi kirishdan keyin uzlash kerak!
+	// Default parol hali uzgartirilmagan foydalanuvchini majburiy uzlashga undash
+	rows, err := db.Query("SELECT id, password_hash FROM users")
 	if err != nil {
 		return err
 	}
-	_, err = db.Exec("INSERT INTO users(username,password_hash,role) VALUES(?,?,?)",
-		"admin", hash, "admin")
-	if err != nil {
-		return err
+	defer rows.Close()
+	for rows.Next() {
+		var id int
+		var hash string
+		if err := rows.Scan(&id, &hash); err != nil {
+			continue
+		}
+		if checkPassword("admin123", hash) {
+			db.Exec("UPDATE users SET must_change=1 WHERE id=?", id)
+		}
 	}
-	log.Println("DIQQAT: boshlang'ich admin — login: admin / parol: admin123 (darhol uzlasting!)")
 	return nil
 }
 

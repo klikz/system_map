@@ -24,6 +24,8 @@ export const api = {
   me: () => req('/me'),
   login: (username, password) => req('/auth/login', 'POST', { username, password }),
   logout: () => req('/auth/logout', 'POST'),
+  changePassword: (old_password, new_password) => req('/auth/change-password', 'POST', { old_password, new_password }),
+  backup: () => req('/backup', 'POST'),
 
   systems: (q) => req('/systems' + (q ? '?q=' + encodeURIComponent(q) : '')),
   createStore: (b) => req('/systems', 'POST', b),
