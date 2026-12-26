@@ -186,7 +186,7 @@ func (s *Server) deleteStore(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listConnections(w http.ResponseWriter, r *http.Request) {
 	q := `SELECT id,from_system_id,to_system_id,from_store_id,to_store_id,
-		label,direction,protocol,format,schedule,transform,description FROM connections`
+		label,direction,protocol,format,schedule,transform,description,api_url,auth_note FROM connections`
 	args := []any{}
 	if qq := r.URL.Query().Get("q"); clean(qq) != "" {
 		q += " WHERE label LIKE ?"
@@ -203,7 +203,8 @@ func (s *Server) listConnections(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var x Connection
 		if err := rows.Scan(&x.ID, &x.FromSystemID, &x.ToSystemID, &x.FromStoreID, &x.ToStoreID,
-			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Transform, &x.Description); err != nil {
+			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Transform, &x.Description,
+			&x.ApiURL, &x.AuthNote); err != nil {
 			fail(w, 500, err.Error())
 			return
 		}
@@ -230,11 +231,11 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := s.db.Exec(`INSERT INTO connections
-		(from_system_id,to_system_id,from_store_id,to_store_id,label,direction,protocol,format,schedule,transform,description,created_by)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+		(from_system_id,to_system_id,from_store_id,to_store_id,label,direction,protocol,format,schedule,transform,description,api_url,auth_note,created_by)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		b.FromSystemID, b.ToSystemID, b.FromStoreID, b.ToStoreID,
 		b.Label, orDefault(b.Direction, "one-way"), b.Protocol, b.Format,
-		b.Schedule, b.Transform, b.Description, userFromCtx(r).ID)
+		b.Schedule, b.Transform, b.Description, b.ApiURL, b.AuthNote, userFromCtx(r).ID)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -254,10 +255,10 @@ func (s *Server) updateConnection(w http.ResponseWriter, r *http.Request) {
 	s.saveRevision(r, "connection", id)
 	_, err = s.db.Exec(`UPDATE connections SET from_system_id=?,to_system_id=?,
 		from_store_id=?,to_store_id=?,label=?,direction=?,protocol=?,format=?,
-		schedule=?,transform=?,description=?,updated_at=datetime('now') WHERE id=?`,
+		schedule=?,transform=?,description=?,api_url=?,auth_note=?,updated_at=datetime('now') WHERE id=?`,
 		b.FromSystemID, b.ToSystemID, b.FromStoreID, b.ToStoreID,
 		b.Label, b.Direction, b.Protocol, b.Format, b.Schedule, b.Transform,
-		b.Description, id)
+		b.Description, b.ApiURL, b.AuthNote, id)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return

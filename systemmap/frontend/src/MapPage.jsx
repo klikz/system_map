@@ -499,6 +499,10 @@ function ConnPanel({ id, me, conn, systems, stores, onClose, act }) {
         </select>
         <label>Transformatsiya</label>
         <input value={f.transform || ''} onChange={e => setF({ ...f, transform: e.target.value })} />
+        <label>API URL (shablon, :param bilan)</label>
+        <input placeholder="https://.../api/products?workshop_id=:id" value={f.api_url || ''} onChange={e => setF({ ...f, api_url: e.target.value })} />
+        <label>Auth (header)</label>
+        <input placeholder="Bearer Token" value={f.auth_note || ''} onChange={e => setF({ ...f, auth_note: e.target.value })} />
         <label>Qanday ma'lumot o'tadi?</label>
         <textarea rows={3} value={f.description || ''} onChange={e => setF({ ...f, description: e.target.value })} />
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -516,7 +520,10 @@ function ConnPanel({ id, me, conn, systems, stores, onClose, act }) {
         ))}
       </> : (
         <div className="sub">
-          {conn.protocol} · {conn.format}<br />{conn.transform}<br />{conn.description}
+          {conn.protocol} · {conn.format}<br />{conn.transform}<br />
+          {conn.api_url && <>URL: <code style={{ color: '#67e8f9' }}>{conn.api_url}</code><br /></>}
+          {conn.auth_note && <>Auth: {conn.auth_note}<br /></>}
+          {conn.description}
         </div>
       )}
       <button className="btn btn-sm" style={{ marginTop: 14, width: '100%' }} onClick={onClose}>Yopish</button>

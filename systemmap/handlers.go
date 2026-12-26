@@ -59,6 +59,8 @@ type Connection struct {
 	Schedule     string `json:"schedule"`
 	Transform    string `json:"transform"`
 	Description  string `json:"description"`
+	ApiURL       string `json:"api_url"`  // request shabloni, masalan: https://.../api/products?workshop_id=:id
+	AuthNote     string `json:"auth_note"` // auth izohi, masalan: "Bearer Token"
 }
 
 // ---------- migratsiya va seed ----------
@@ -142,6 +144,8 @@ CREATE TABLE IF NOT EXISTS annotations (
 	}
 	// Mavjud bazalarga ustun qo'shish (bo'lsa xato beradi — e'tiborsiz)
 	db.Exec("ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0")
+	db.Exec("ALTER TABLE connections ADD COLUMN api_url TEXT NOT NULL DEFAULT ''")
+	db.Exec("ALTER TABLE connections ADD COLUMN auth_note TEXT NOT NULL DEFAULT ''")
 	return nil
 }
 
