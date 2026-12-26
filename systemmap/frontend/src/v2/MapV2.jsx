@@ -7,6 +7,7 @@ import '@xyflow/react/dist/style.css'
 import { api, exportCSV, exportXLSX } from '../api'
 import { SystemNode, BlockNode, PortalNode } from './nodes'
 import { ApiEdge } from './ApiEdge'
+import { FieldEdge } from './FieldEdge'
 import Inspector from './Inspector'
 import Sidebar from './Sidebar'
 import ContextMenu from './ContextMenu'
@@ -15,7 +16,7 @@ import OdooImport from '../OdooImport'
 import DataImport from '../DataImport'
 
 const nodeTypes = { system: SystemNode, block: BlockNode, portal: PortalNode }
-const edgeTypes = { api: ApiEdge }
+const edgeTypes = { api: ApiEdge, fieldEdge: FieldEdge }
 
 const SYS_W = 500
 const SYS_HEAD = 46
@@ -87,13 +88,16 @@ function MapInner({ me }) {
 
     if (!focus) {
       // --- Barcha tizimlar ko'rinishi ---
-      const cols = Math.max(1, Math.ceil(Math.sqrt(systems.length)))
+      // Konteynerlar balandligi har xil -> har bir ustunda NAVBATI BILAN joylashtiramiz
+      const cols = Math.max(1, Math.ceil(systems.length / 2))
+      const colY = new Array(cols).fill(60)
       systems.forEach((s, i) => {
-        const col = i % cols, row = Math.floor(i / cols)
-        const x = 60 + col * (SYS_W + 80)
-        const y = 60 + row * 480
+        const col = i % cols
+        const x = 60 + col * (SYS_W + 110)
+        const y = colY[col]
         const count = (bySys[s.id] || []).length
         const h = sysHeight(count)
+        colY[col] += h + 90
         rects.push({ id: s.id, x, y, w: SYS_W, h })
         newNodes.push({
           id: 'sys-' + s.id, type: 'system', position: { x, y },
@@ -169,6 +173,25 @@ function MapInner({ me }) {
         id: 'e-' + c.id, source: src, target: tgt, type: 'api',
         data: { conn: c, color: edgeColor(c), onOpenConn: openConnPopup },
         selected: sel?.type === 'conn' && sel.id === c.id,
+      })
+    })
+
+    // Field darajasidagi bog'liqliklar: field qiymati boshqa blokdan olinadi (FK/enum)
+    const nodeIds = new Set(newNodes.map(n => n.id))
+    stores.forEach(st => {
+      const kfs = Array.isArray(st.key_fields) ? st.key_fields : []
+      kfs.forEach(fl => {
+        if (fl.source_store && fl.source_store !== st.id) {
+          const src = 'blk-' + fl.source_store
+          const tgt = 'blk-' + st.id
+          if (nodeIds.has(src) && nodeIds.has(tgt)) {
+            newEdges.push({
+              id: 'fe-' + st.id + '-' + (fl.name || ''),
+              source: src, target: tgt, type: 'fieldEdge',
+              data: { label: fl.name, sourceField: fl.source_field },
+            })
+          }
+        }
       })
     })
 

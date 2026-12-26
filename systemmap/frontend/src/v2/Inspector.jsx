@@ -75,10 +75,25 @@ function BlockInspector({ st, systems, stores, conns, act, onClose, isAdmin }) {
 
       {tab === 'params' && (isAdmin ? <>
         {fields.map((fl, i) => (
-          <div key={i} className="v2-frow">
-            <input placeholder="nom" value={fl.name || ''} onChange={e => setField(i, 'name', e.target.value)} />
-            <input placeholder="izoh" value={fl.note || ''} onChange={e => setField(i, 'note', e.target.value)} />
-            <button className="btn btn-sm btn-danger" onClick={() => setF({ ...f, key_fields: fields.filter((_, j) => j !== i) })}>✕</button>
+          <div key={i} className="v2-fcard">
+            <div className="v2-frow">
+              <input placeholder="nom" value={fl.name || ''} onChange={e => setField(i, 'name', e.target.value)} />
+              <input placeholder="izoh" value={fl.note || ''} onChange={e => setField(i, 'note', e.target.value)} />
+              <button className="btn btn-sm btn-danger" onClick={() => setF({ ...f, key_fields: fields.filter((_, j) => j !== i) })}>✕</button>
+            </div>
+            <div className="v2-frow">
+              <select value={fl.source_store || ''} title="Qiymat manbasi — blok"
+                onChange={e => setField(i, 'source_store', e.target.value ? +e.target.value : null)}>
+                <option value="">— manba yo'q —</option>
+                {stores.filter(x => x.id !== st.id).map(x => (
+                  <option key={x.id} value={x.id}>
+                    {(systems.find(s2 => s2.id === x.system_id)?.name || '?')} › {x.name}
+                  </option>
+                ))}
+              </select>
+              <input placeholder="manba field" value={fl.source_field || ''}
+                onChange={e => setField(i, 'source_field', e.target.value)} />
+            </div>
           </div>
         ))}
         <button className="btn btn-sm" onClick={() => setF({ ...f, key_fields: [...fields, { name: '', note: '' }] })}>+ Maydon</button>

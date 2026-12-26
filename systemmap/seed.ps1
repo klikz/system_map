@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $base = 'http://127.0.0.1:8080'
 $s = $null
 Invoke-RestMethod "$base/api/auth/login" -Method Post -Body '{"username":"admin","password":"YangiParol2026!"}' -ContentType 'application/json' -SessionVariable s | Out-Null
@@ -9,16 +9,40 @@ $C = 'https://crm.premier-electrotech.uz'
 $O = 'https://odoo.premier-electrotech.uz'
 $HDR = 'Authorization: Bearer <token>; Content-Type: application/json'
 
+function Find-System($name) {
+  $all = Invoke-RestMethod "$base/api/systems" -WebSession $s
+  $x = @($all | Where-Object { $_.name -eq $name }) | Select-Object -First 1
+  if ($x) { return [int]$x.id }
+  return $null
+}
 function New-System($name, $color, $desc) {
-  (Invoke-RestMethod "$base/api/systems" -Method Post -Body (@{ name = $name; kind = 'system'; color = $color; description = $desc } | ConvertTo-Json) -ContentType 'application/json' -WebSession $s).id
+  $id = Find-System $name
+  if ($id) { return $id }
+  return [int](Invoke-RestMethod "$base/api/systems" -Method Post -Body (@{ name = $name; kind = 'system'; color = $color; description = $desc } | ConvertTo-Json) -ContentType 'application/json' -WebSession $s).id
 }
 $map = @{}
+function Find-Store($sysId, $name) {
+  $all = Invoke-RestMethod "$base/api/stores?system_id=$sysId" -WebSession $s
+  $x = @($all | Where-Object { $_.name -eq $name }) | Select-Object -First 1
+  if ($x) { return [int]$x.id }
+  return $null
+}
 function New-Store($sysId, $sysKey, $name, $kind, $ref, $desc) {
-  $id = (Invoke-RestMethod "$base/api/stores" -Method Post -Body (@{ system_id = $sysId; name = $name; kind = $kind; ref = $ref; description = $desc } | ConvertTo-Json) -ContentType 'application/json' -WebSession $s).id
+  $id = Find-Store $sysId $name
+  if (-not $id) {
+    try {
+      $id = [int](Invoke-RestMethod "$base/api/stores" -Method Post -Body (@{ system_id = $sysId; name = $name; kind = $kind; ref = $ref; description = $desc } | ConvertTo-Json) -ContentType 'application/json' -WebSession $s).id
+    } catch {
+      throw "New-Store FAIL sys=$sysId name='$name': $($_.ErrorDetails.Message)"
+    }
+  }
   $map["$sysKey|$name"] = $id
   return $id
 }
 function Conn($fk, $tk, $label, $method, $url, $body, $resp, $sched, $desc) {
+  # dedup: shu juftlik + nom allaqachon bo'lsa o'tkazib yuborish
+  $ex = @($script:allConns | Where-Object { $_.from_store_id -eq $map[$fk] -and $_.to_store_id -eq $map[$tk] -and $_.label -eq $label }) | Select-Object -First 1
+  if ($ex) { return }
   $b = @{
     from_system_id = $sysIds[$fk.Substring(0, $fk.IndexOf('|'))]
     to_system_id   = $sysIds[$tk.Substring(0, $tk.IndexOf('|'))]
@@ -31,6 +55,7 @@ function Conn($fk, $tk, $label, $method, $url, $body, $resp, $sched, $desc) {
     api_response_fields = ($resp | ConvertTo-Json -Compress -Depth 4)
   }
   Invoke-RestMethod "$base/api/connections" -Method Post -Body ($b | ConvertTo-Json -Depth 8) -ContentType 'application/json' -WebSession $s | Out-Null
+  $script:allConns = Invoke-RestMethod "$base/api/connections" -WebSession $s
 }
 
 # ---------- Tizimlar ----------
@@ -39,6 +64,7 @@ $sysIds['zavod'] = New-System 'Zavod' '#f87171' 'Ishlab chiqarish boshqaruvi (ME
 $sysIds['ombor'] = New-System 'Ombor' '#34d399' 'Ombor boshqaruvi (WMS): kirim, chiqim, inventarizatsiya, transport'
 $sysIds['sotuv'] = New-System 'Sotuv' '#818cf8' 'Sotuv boshqaruvi (CRM): buyurtma, hisob-faktura, to''lov, chegirmalar'
 $sysIds['odoo']  = New-System 'Odoo' '#8b5cf6' 'Markaziy ERP: master-ma''lumotlar, moliya, ishlab chiqarish, hisobotlar'
+$script:allConns = Invoke-RestMethod "$base/api/connections" -WebSession $s
 
 # ---------- Zavod bloklari ----------
 New-Store $sysIds['zavod'] 'zavod' 'Ishlab chiqarish rejasi'   'model' 'mrp.plan'       'Oylik/choraklik ishlab chiqarish rejasi'
@@ -63,7 +89,7 @@ New-Store $sysIds['ombor'] 'ombor' 'Hamkorlar'          'model' 'carriers'   'Ta
 
 # ---------- Sotuv bloklari ----------
 New-Store $sysIds['sotuv'] 'sotuv' 'Mijozlar'        'model' 'crm.customer'   'CRM mijozlar bazasi'
-New-Store $sysIds['sotuv'] 'sotuv' 'Narxlar'         'model' 'pricelist'      'Narxlar va chegirma guruhlarÄ±'
+New-Store $sysIds['sotuv'] 'sotuv' 'Narxlar'         'model' 'pricelist'      'Narxlar va chegirma guruhlari'
 New-Store $sysIds['sotuv'] 'sotuv' 'Sotuv buyurtmalari' 'model' 'sale.order'  'Sotuv buyurtmalari'
 New-Store $sysIds['sotuv'] 'sotuv' 'Hisob-fakturalar' 'model' 'invoice'       'Hisob-fakturalar'
 New-Store $sysIds['sotuv'] 'sotuv' 'To''lovlar'      'model' 'payment'        'To''lovlar va mablag'' harakati'
@@ -131,6 +157,25 @@ Conn 'sotuv|Sotuv buyurtmalari' 'odoo|Sotuv buyurtmalari' 'Sotuv buyurtmalari ->
 Conn 'sotuv|Hisob-fakturalar' 'odoo|Moliya' 'Fakturalar -> Odoo moliya' 'POST' "$O/api/account.move/create" @{ invoices = @(@{ number = 'INV-2026-331'; amount = 8000000 }) } @(@{ name = 'move_id'; note = 'ID' }) 'real-time' 'Hisob-fakturalar Odoo moliyasiga'
 Conn 'sotuv|To''lovlar' 'odoo|Moliya' 'To''lovlar -> Odoo moliya' 'POST' "$O/api/account.move/post" @{ payments = @(@{ invoice_id = 55; amount = 12500000 }) } @(@{ name = 'posted'; note = 'Post qilindi' }) 'real-time' 'To''lovlar Odoo moliyasida tasdiqlanadi'
 Conn 'sotuv|Narxlar' 'odoo|Mahsulotlar' 'Narxlar -> Odoo mahsulot narxi' 'POST' "$O/api/product.pricelist/update" @{ sku = 'PT-1001'; price = 4500000; group = 'dealer' } @(@{ name = 'ok'; note = 'OK' }) 'kunlik' 'Narxlar Odoo mahsulotlariga sinxronlanadi'
+
+# ---------- Field darajasi (Zavod misoli: Modellar.type <- Types, Modellar.components <- Components) ----------
+New-Store $sysIds['zavod'] 'zavod' 'Modellar' 'model' 'product.model' 'Mahsulot modellari: id, serial, netto, brutto, type, components'
+New-Store $sysIds['zavod'] 'zavod' 'Types' 'model' 'product.types' 'Model turlari: import / local / production'
+New-Store $sysIds['zavod'] 'zavod' 'Components' 'model' 'product.components' 'Komponentlar royxati'
+$typesId = $map['zavod|Types']
+$compId = $map['zavod|Components']
+Invoke-RestMethod "$base/api/stores/$typesId" -Method Put -Body (@{ name = 'Types'; kind = 'model'; ref = 'product.types'; description = 'Model turlari'; key_fields = @(@{ name = 'value'; note = 'import / local / production' }) } | ConvertTo-Json -Depth 5) -ContentType 'application/json' -WebSession $s | Out-Null
+Invoke-RestMethod "$base/api/stores/$compId" -Method Put -Body (@{ name = 'Components'; kind = 'model'; ref = 'product.components'; description = 'Komponentlar'; key_fields = @(@{ name = 'name'; note = 'Komponent nomi' }) } | ConvertTo-Json -Depth 5) -ContentType 'application/json' -WebSession $s | Out-Null
+$modId = $map['zavod|Modellar']
+$kfMod = @(
+  @{ name = 'id'; note = 'Model identifikatori' },
+  @{ name = 'serial'; note = 'Seriya raqami' },
+  @{ name = 'netto'; note = 'Netto vazn (kg)' },
+  @{ name = 'brutto'; note = 'Brutto vazn (kg)' },
+  @{ name = 'type'; note = 'Model turi (manba: Types)'; source_store = $typesId; source_field = 'value' },
+  @{ name = 'components'; note = 'Komponentlar (manba: Components)'; source_store = $compId; source_field = 'name' }
+)
+Invoke-RestMethod "$base/api/stores/$modId" -Method Put -Body (@{ name = 'Modellar'; kind = 'model'; ref = 'product.model'; description = 'Mahsulot modellari'; key_fields = $kfMod } | ConvertTo-Json -Depth 6) -ContentType 'application/json' -WebSession $s | Out-Null
 
 # ---------- Natija ----------
 $sys = Invoke-RestMethod "$base/api/systems" -WebSession $s
