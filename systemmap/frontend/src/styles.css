@@ -272,6 +272,17 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); }
   font-family: Consolas, monospace;
 }
 .v2-fcard { border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: #0d1729; }
+/* Qidiruvli manba tanlagich */
+.v2-picker { position: relative; flex: 1; min-width: 0; }
+.v2-picker-list {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 80;
+  max-height: 230px; overflow-y: auto;
+  background: #0d1729; border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.55);
+}
+.v2-picker-item { padding: 7px 10px; font-size: 12px; cursor: pointer; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-picker-item:hover { background: #164e63; color: #67e8f9; }
+.v2-picker-empty { padding: 8px 10px; font-size: 11px; color: var(--muted); }
 
 /* react-flow dark fix */
 .react-flow__attribution { display: none; }

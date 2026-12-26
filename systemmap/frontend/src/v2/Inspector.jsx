@@ -82,15 +82,8 @@ function BlockInspector({ st, systems, stores, conns, act, onClose, isAdmin }) {
               <button className="btn btn-sm btn-danger" onClick={() => setF({ ...f, key_fields: fields.filter((_, j) => j !== i) })}>✕</button>
             </div>
             <div className="v2-frow">
-              <select value={fl.source_store || ''} title="Qiymat manbasi — blok"
-                onChange={e => setField(i, 'source_store', e.target.value ? +e.target.value : null)}>
-                <option value="">— manba yo'q —</option>
-                {stores.filter(x => x.id !== st.id).map(x => (
-                  <option key={x.id} value={x.id}>
-                    {(systems.find(s2 => s2.id === x.system_id)?.name || '?')} › {x.name}
-                  </option>
-                ))}
-              </select>
+              <StorePicker value={fl.source_store} stores={stores} systems={systems}
+                onPick={id => setField(i, 'source_store', id)} />
               <input placeholder="manba field" value={fl.source_field || ''}
                 onChange={e => setField(i, 'source_field', e.target.value)} />
             </div>
@@ -290,6 +283,47 @@ function ConnInspector({ c, isNew, systems, stores, act, onClose, isAdmin }) {
         )}
       </div>
       <button className="btn btn-sm v2-close" onClick={onClose}>Bekor qilish</button>
+    </div>
+  )
+}
+// Qidiruvli manba blok tanlagich (combobox)
+function StorePicker({ value, stores, systems, onPick }) {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const cur = stores.find(s => s.id === value)
+  const curLabel = cur
+    ? (systems.find(x => x.id === cur.system_id)?.name || '?') + ' › ' + cur.name
+    : '— manba yo‘q —'
+  const ql = q.trim().toLowerCase()
+  const list = stores.filter(x =>
+    !ql ||
+    x.name.toLowerCase().includes(ql) ||
+    (x.ref || '').toLowerCase().includes(ql) ||
+    (systems.find(y => y.id === x.system_id)?.name || '').toLowerCase().includes(ql)
+  )
+  return (
+    <div className="v2-picker">
+      <input
+        value={open ? q : curLabel}
+        placeholder="Manba blokni qidiring..."
+        onFocus={() => { setOpen(true); setQ('') }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={e => setQ(e.target.value)}
+      />
+      {open && (
+        <div className="v2-picker-list">
+          <div className="v2-picker-item" onMouseDown={() => { onPick(null); setOpen(false) }}>
+            — manba yo‘q —
+          </div>
+          {list.map(x => (
+            <div key={x.id} className="v2-picker-item"
+              onMouseDown={() => { onPick(x.id); setOpen(false) }}>
+              {(systems.find(y => y.id === x.system_id)?.name || '?')} › <b>{x.name}</b>
+            </div>
+          ))}
+          {!list.length && <div className="v2-picker-empty">Topilmadi</div>}
+        </div>
+      )}
     </div>
   )
 }
