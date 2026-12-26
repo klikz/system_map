@@ -518,7 +518,6 @@ function MapInner({ me }) {
             </defs>
           </svg>
         </ReactFlow>
-        {err && <div className="v2-err">{err}</div>}
       </div>
 
       {sel && (
