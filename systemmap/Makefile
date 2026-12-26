@@ -39,13 +39,13 @@ endif
 
 help:
 	@echo Buyruqlar:
-	@echo   make start          Backend (8080) va frontend (5173) ni ishga tushirish
-	@echo   make build          Frontend (vite) + backend (go) build, migratsiya avtomatik
-	@echo   make push           O'zgarishlarni commit qilib GitHub'ga yuborish
-	@echo   make update         GitHub'dan so'nggi versiyani olish
+	@echo   make start    - Backend 8080 va frontend 5173 ni ishga tushirish
+	@echo   make build    - Frontend + backend build, migratsiya avtomatik
+	@echo   make push     - O'zgarishlarni commit qilib GitHub'ga yuborish
+	@echo   make update   - GitHub'dan so'nggi versiyani olish
 	@$(BLANK)
-	@echo   make push MSG="..."      Boshqa commit xari bilan
-	@echo   make push URL=https://...  Remote birinchi marta qo'shish
+	@echo   make push MSG=...    - Boshqa commit xari bilan
+	@echo   make push URL=...    - Remote birinchi marta shu buyruqda URL bilan beriladi
 
 # ---------- ishga tushirish (development) ----------
 ifeq ($(OS),Windows_NT)
@@ -61,18 +61,18 @@ start:
 	@echo Backend va frontend ishga tushirilmoqda...
 	@nohup go run . > /tmp/systemmap-backend.log 2>&1 & echo $$! > .pid-backend
 	@(cd frontend && nohup npm run dev > /tmp/systemmap-frontend.log 2>&1 & echo $$! > .pid-frontend)
-	@echo.
+	@$(BLANK)
 	@echo Tayyor! Brauzerda oching: http://localhost:5173
 	@echo Backend API: http://localhost:8080
 	@echo Loglar: /tmp/systemmap-backend.log, /tmp/systemmap-frontend.log
-	@echo To'xtatish: kill $$(cat .pid-backend .pid-frontend 2>/dev/null)
+	@echo "To'xtatish: kill $$(cat .pid-backend .pid-frontend 2>/dev/null)"
 endif
 
 # ---------- to'liq build ----------
 build:
-	@echo [1/2] Frontend build (vite -> web/) ...
+	@echo 1/2: Frontend build - vite, natija web/ papkasida ...
 	@$(CD) frontend && npm install --no-audit --no-fund && npm run build
-	@echo [2/2] Backend build (go build) ...
+	@echo 2/2: Backend build - go build ...
 	@go build -ldflags "-s -w" -o $(BIN) .
 	@$(BLANK)
 	@echo Build tugadi! $(BIN) va web/ tayyor.
@@ -82,9 +82,9 @@ build:
 push:
 	@$(CHECK_REMOTE)
 	@git add -A :/
-	@git commit -m "$(MSG)" || echo Izoh: commit qilinadigan o'zgarish topilmadi.
+	@git commit -m "$(MSG)" || echo Izoh: commit qilish uchun yangi o'zgarishlar yo'q.
 	@git push $(REMOTE) HEAD
-	@echo GitHub'ga yuklandi: $(REMOTE)/$(shell git branch --show-current)
+	@echo Yuklandi: $(REMOTE)/$(shell git branch --show-current)
 
 # ---------- GitHub'dan yangilash ----------
 update:
