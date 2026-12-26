@@ -7,7 +7,7 @@ const PROTOCOLS = ['REST (HTTP)', 'XML-RPC', 'DB (SQL)', 'FTP', 'WebSocket', 'Bo
 const FORMATS = ['JSON', 'XML', 'CSV', 'Boshqa']
 const COLORS = ['#22d3ee', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#f472b6']
 
-export default function Inspector({ sel, systems, stores, conns, act, onClose, me }) {
+export default function Inspector({ sel, systems, stores, conns, act, onClose, onSelect, me }) {
   const isAdmin = me.role === 'admin'
   if (sel.type === 'block') {
     const st = stores.find(x => x.id === sel.id)
@@ -21,7 +21,29 @@ export default function Inspector({ sel, systems, stores, conns, act, onClose, m
     const c = sel.type === 'conn' ? conns.find(x => x.id === sel.id) : sel
     return <ConnInspector c={c} isNew={sel.type === 'conn-new'} systems={systems} stores={stores} act={act} onClose={onClose} isAdmin={isAdmin} />
   }
+  if (sel.type === 'fedge') {
+    const src = stores.find(x => x.id === sel.source)
+    const tgt = stores.find(x => x.id === sel.target)
+    return <FedgeInspector sel={sel} src={src} tgt={tgt} onClose={onClose} onSelect={onSelect} />
+  }
   return null
+}
+
+// ---------- Field darajasidagi "manba" bog'liqligi ----------
+function FedgeInspector({ sel, src, tgt, onClose, onSelect }) {
+  return (
+    <div className="panel">
+      <h3>Field bog'liqligi</h3>
+      <div className="sub">qiymat manba blokdan olinadi</div>
+      <div className="v2-prow"><span>Qabul qiluvchi</span><b>{tgt?.name || '?'}{sel.field ? '.' + sel.field : ''}</b></div>
+      <div className="v2-prow"><span>Manba</span><b>{src?.name || '?'}{sel.sourceField ? '.' + sel.sourceField : ''}</b></div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        {src && <button className="btn btn-sm" onClick={() => onSelect({ type: 'block', id: src.id })}>Manba blok</button>}
+        {tgt && <button className="btn btn-sm" onClick={() => onSelect({ type: 'block', id: tgt.id })}>Qabul qiluvchi</button>}
+        <button className="btn btn-sm v2-close" onClick={onClose}>Yopish</button>
+      </div>
+    </div>
+  )
 }
 
 // ---------- Blok ----------

@@ -5,6 +5,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { api, exportCSV, exportXLSX } from '../api'
+import { ConfirmDialog, PromptDialog, toast } from '../ui'
 import { SystemNode, BlockNode, PortalNode } from './nodes'
 import { ApiEdge } from './ApiEdge'
 import { FieldEdge } from './FieldEdge'
@@ -44,34 +45,49 @@ function MapInner({ me }) {
   const [ctx, setCtx] = useState(null)
   const [palette, setPalette] = useState(false)
   const [popup, setPopup] = useState(null)
-  const [err, setErr] = useState('')
+  const [promptDlg, setPromptDlg] = useState(null)
+  const [confirmDlg, setConfirmDlg] = useState(null)
+  const [undoCount, setUndoCount] = useState(0)
+  const [redoCount, setRedoCount] = useState(0)
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
   const rf = useReactFlow()
   const layoutRef = useRef([])
+  const undoRef = useRef([])
+  const redoRef = useRef([])
+  const busyRef = useRef(false)
   const isAdmin = me.role === 'admin'
 
   const reload = useCallback(async () => {
     try {
       const [s, st, c] = await Promise.all([api.systems(), api.stores(), api.connections()])
-      setSystems(s); setStores(st); setConns(c); setErr('')
+      setSystems(s); setStores(st); setConns(c)
     } catch (e) {
       if (e.code === 401) throw e
-      setErr(e.message)
+      toast(e.message, 'error')
     }
   }, [])
 
   useEffect(() => { reload() }, [reload])
 
-  // Ctrl+K palette
+  // Klaviatura: Ctrl+K palette, Ctrl+Z undo, Ctrl+Shift+Z redo, Delete o'chirish
   useEffect(() => {
     const h = e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p) }
-      if (e.key === 'Escape') { setPalette(false); setCtx(null); setPopup(null) }
+      const k = e.key.toLowerCase()
+      if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); setPalette(p => !p) }
+      else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
+      else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo() }
+      else if (e.key === 'Escape') { setPalette(false); setCtx(null); setPopup(null) }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && isAdmin && sel) {
+        const t = e.target.tagName
+        if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return
+        askDelete(sel)
+      }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, isAdmin])
 
   // Layout reset (App'dagi Reset tugmasidan)
   useEffect(() => {
@@ -80,7 +96,10 @@ function MapInner({ me }) {
     return () => window.removeEventListener('sysmap-layout-reset', h)
   }, [reload])
 
-  // ---- grafni qurish ----
+  // ---- grafni qurish (layot) ----
+  // MUHIM: bu effekt faqat ma'lumot o'zgarsa ishlaydi — tanlash (sel) uchun emas.
+  // Tanlash belgilari alohida effektda qo'llaniladi (quyida), shunda har bosishda
+  // butun graf qayta qurilmaydi (React Flow performance best practice).
   useEffect(() => {
     const bySys = {}
     stores.forEach(st => (bySys[st.system_id] ||= []).push(st))
@@ -88,8 +107,6 @@ function MapInner({ me }) {
     const newNodes = []
     const newEdges = []
     const rects = []
-    // Bog'liqlik tanlanganda uning ikki uchidagi blok/tizim ham belgilanadi
-    const selConn = sel?.type === 'conn' ? conns.find(c => c.id === sel.id) : null
 
     if (!focus) {
       // --- Barcha tizimlar ko'rinishi ---
@@ -115,7 +132,6 @@ function MapInner({ me }) {
             onFocus: id => { setFocus(id); setSel(null) },
             onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
           },
-          selected: (sel?.type === 'system' && sel.id === s.id) || !!(selConn && ((selConn.from_store_id == null && selConn.from_system_id === s.id) || (selConn.to_store_id == null && selConn.to_system_id === s.id))),
         })
         ;(bySys[s.id] || []).forEach((st, j) => {
           const auto = !st.pos_x && !st.pos_y
@@ -127,7 +143,6 @@ function MapInner({ me }) {
               block: st, isAdmin,
               onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })),
             },
-            selected: (sel?.type === 'block' && sel.id === st.id) || !!(selConn && (selConn.from_store_id === st.id || selConn.to_store_id === st.id)),
           })
         })
       })
@@ -146,7 +161,6 @@ function MapInner({ me }) {
             onFocus: () => setFocus(null),
             onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
           },
-          selected: (sel?.type === 'system' && sel.id === s.id) || !!(selConn && ((selConn.from_store_id == null && selConn.from_system_id === s.id) || (selConn.to_store_id == null && selConn.to_system_id === s.id))),
         })
         list.forEach((st, j) => {
           newNodes.push({
@@ -154,7 +168,6 @@ function MapInner({ me }) {
             position: { x: 24 + (j % 3) * 240, y: SYS_HEAD + 16 + Math.floor(j / 3) * 66 },
             style: { width: BLK_W, height: BLK_H },
             data: { block: st, isAdmin, onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })) },
-            selected: (sel?.type === 'block' && sel.id === st.id) || !!(selConn && (selConn.from_store_id === st.id || selConn.to_store_id === st.id)),
           })
         })
         systems.filter(x => x.id !== focus).forEach((os, i) => {
@@ -179,7 +192,6 @@ function MapInner({ me }) {
       newEdges.push({
         id: 'e-' + c.id, source: src, target: tgt, type: 'api',
         data: { conn: c, color: edgeColor(c), onOpenConn: openConnPopup },
-        selected: sel?.type === 'conn' && sel.id === c.id,
       })
     })
 
@@ -195,7 +207,7 @@ function MapInner({ me }) {
             newEdges.push({
               id: 'fe-' + st.id + '-' + (fl.name || ''),
               source: src, target: tgt, type: 'fieldEdge',
-              data: { label: fl.name, sourceField: fl.source_field },
+              data: { label: fl.name, sourceField: fl.source_field, sourceStore: fl.source_store, targetStore: st.id },
             })
           }
         }
@@ -206,23 +218,139 @@ function MapInner({ me }) {
     setNodes(newNodes)
     setEdges(newEdges)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [systems, stores, conns, focus, sel])
+  }, [systems, stores, conns, focus])
+
+  // ---- tanlash belgilarini alohida qo'llash ----
+  // Layot qayta qurilmaydi — faqat `selected` flaglari yangilanadi.
+  useEffect(() => {
+    const selConn = sel?.type === 'conn' ? conns.find(c => c.id === sel.id) : null
+    setNodes(nds => nds.map(n => {
+      let selected = false
+      const eid = n.id.startsWith('sys-') || n.id.startsWith('blk-') ? +n.id.slice(4) : null
+      if (sel && eid != null) {
+        if (sel.type === 'system' && n.id === 'sys-' + sel.id) selected = true
+        if (sel.type === 'block' && n.id === 'blk-' + sel.id) selected = true
+      }
+      if (selConn && eid != null) {
+        // Bog'liqlik tanlanganda uning ikki uchidagi blok/tizim ham belgilanadi
+        if (n.type === 'system') selected = selected || (selConn.from_store_id == null && selConn.from_system_id === eid) || (selConn.to_store_id == null && selConn.to_system_id === eid)
+        if (n.type === 'block') selected = selected || selConn.from_store_id === eid || selConn.to_store_id === eid
+      }
+      if (sel?.type === 'fedge' && n.type === 'block' && (sel.source === eid || sel.target === eid)) {
+        // Field darajasidagi "manba" chizig'i tanlanganda ikkala uchdagi blok belgilanadi
+        selected = true
+      }
+      return n.selected === selected ? n : { ...n, selected }
+    }))
+    setEdges(eds => eds.map(e => {
+      const selected = sel?.type === 'conn' && e.id === 'e-' + sel.id
+      return e.selected === selected ? e : { ...e, selected }
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, conns, systems, stores, focus])
 
   // ---- amallar ----
+  // Har bir o'zgarishdan oldin holat snapshot'i saqlanadi -> Ctrl+Z bilan qaytarish
   async function act(fn) {
-    try { await fn(); await reload() } catch (e) { setErr(e.message) }
+    if (busyRef.current) return
+    busyRef.current = true
+    try {
+      undoRef.current.push(structuredClone({ systems, stores, conns }))
+      if (undoRef.current.length > 25) undoRef.current.shift()
+      redoRef.current = []
+      setUndoCount(undoRef.current.length); setRedoCount(0)
+      await fn()
+      await reload()
+    } catch (e) {
+      toast(e.message, 'error')
+    } finally { busyRef.current = false }
+  }
+
+  async function undo() {
+    if (!undoRef.current.length || busyRef.current) return
+    const snap = undoRef.current.pop()
+    redoRef.current.push(structuredClone({ systems, stores, conns }))
+    setUndoCount(undoRef.current.length); setRedoCount(redoRef.current.length)
+    await applySnapshot(snap, 'Amal qaytarildi')
+  }
+
+  async function redo() {
+    if (!redoRef.current.length || busyRef.current) return
+    const snap = redoRef.current.pop()
+    undoRef.current.push(structuredClone({ systems, stores, conns }))
+    setUndoCount(undoRef.current.length); setRedoCount(redoRef.current.length)
+    await applySnapshot(snap, 'Amal qaytarildi (redo)')
+  }
+
+  // Snapshot'ni server holatiga keltirish:
+  // ortiqchalar o'chiriladi, yetishmayotganlar yaratiladi, o'zgarganlar yangilanadi
+  async function applySnapshot(snap, msg) {
+    busyRef.current = true
+    try {
+      for (const c of conns) if (!snap.conns.some(x => x.id === c.id)) await api.deleteConnection(c.id)
+      for (const st of stores) if (!snap.stores.some(x => x.id === st.id)) await api.deleteStore(st.id)
+      for (const s of systems) if (!snap.systems.some(x => x.id === s.id)) await api.deleteSystem(s.id)
+      for (const s of snap.systems) if (!systems.some(x => x.id === s.id)) await api.createSystem(s)
+      for (const st of snap.stores) if (!stores.some(x => x.id === st.id)) await api.createStore2(st)
+      for (const c of snap.conns) if (!conns.some(x => x.id === c.id)) await api.createConnection(c)
+      for (const s of snap.systems) {
+        const curS = systems.find(x => x.id === s.id)
+        if (curS && JSON.stringify(curS) !== JSON.stringify(s)) await api.updateSystem(s.id, s)
+      }
+      for (const st of snap.stores) {
+        const curSt = stores.find(x => x.id === st.id)
+        if (curSt && JSON.stringify(curSt) !== JSON.stringify(st)) await api.updateStore(st.id, st)
+      }
+      for (const c of snap.conns) {
+        const curC = conns.find(x => x.id === c.id)
+        if (curC && JSON.stringify(curC) !== JSON.stringify(c)) await api.updateConnection(c.id, c)
+      }
+      await reload()
+      toast(msg, 'ok')
+    } catch (e) { toast(e.message, 'error') }
+    finally { busyRef.current = false }
   }
 
   function addSystem() {
-    const name = window.prompt('Yangi tizim nomi:')
-    if (!name) return
-    act(() => api.createSystem({ name, kind: 'system', color: '#22d3ee' }))
+    setPromptDlg({
+      title: '➕ Yangi tizim',
+      label: 'Tizim nomi',
+      placeholder: 'Masalan: 1C, Odoo, Power BI',
+      onOk: async name => {
+        setPromptDlg(null)
+        await act(() => api.createSystem({ name, kind: 'system', color: '#22d3ee' }))
+      },
+    })
   }
 
   function addBlock(sysId) {
-    const name = window.prompt('Yangi blok nomi:')
-    if (!name) return
-    act(() => api.createStore2({ system_id: sysId, name, kind: 'model' }))
+    setPromptDlg({
+      title: '➕ Yangi blok',
+      label: 'Blok nomi',
+      placeholder: 'Masalan: Mahsulotlar jadvali',
+      onOk: async name => {
+        setPromptDlg(null)
+        await act(() => api.createStore2({ system_id: sysId, name, kind: 'model' }))
+      },
+    })
+  }
+
+  // Delete tugmasi: tanlangan elementni o'chirish (tasdiqlash bilan)
+  function askDelete(selItem) {
+    const names = { system: 'tizim', block: 'blok', conn: "bog'liqlik" }
+    setConfirmDlg({
+      title: "🗑 O'chirish",
+      message: `Tanlangan ${names[selItem.type] || 'element'} o'chirilsinmi?\n(Kerak bo'lsa Ctrl+Z bilan qaytarish mumkin)`,
+      okLabel: "O'chirish",
+      danger: true,
+      onOk: async () => {
+        setConfirmDlg(null)
+        if (selItem.type === 'system') await act(() => api.deleteSystem(selItem.id))
+        else if (selItem.type === 'block') await act(() => api.deleteStore(selItem.id))
+        else if (selItem.type === 'conn') await act(() => api.deleteConnection(selItem.id))
+        setSel(null)
+      },
+    })
   }
 
   function onConnect(params) {
@@ -320,7 +448,12 @@ function MapInner({ me }) {
   }
 
   function onEdgeClick(e, edge) {
-    setSel({ type: 'conn', id: edge.data.conn.id })
+    if (edge.data.conn) {
+      setSel({ type: 'conn', id: edge.data.conn.id })
+    } else if (edge.data.sourceStore && edge.data.targetStore) {
+      // Field darajasidagi "manba" bog'liqligi — ikkala uchdagi blok belgilanadi
+      setSel({ type: 'fedge', source: edge.data.sourceStore, target: edge.data.targetStore, field: edge.data.label, sourceField: edge.data.sourceField })
+    }
   }
 
   function onNodeDoubleClick(e, node) {
@@ -390,7 +523,7 @@ function MapInner({ me }) {
 
       {sel && (
         <Inspector sel={sel} systems={systems} stores={stores} conns={conns}
-          act={act} onClose={() => setSel(null)} onEditSys={addBlock} me={me} />
+          act={act} onClose={() => setSel(null)} onEditSys={addBlock} onSelect={setSel} me={me} />
       )}
 
       {ctx && (

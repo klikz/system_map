@@ -7,6 +7,11 @@ async function req(path, method = 'GET', body) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   if (r.status === 401) {
+    // Token muddati tugagan bo'lishi mumkin — App'ni login'ga qaytaramiz
+    // (auth endpointlaridan tashqarida; login'ning o'z 40'i — parol xato)
+    if (!path.startsWith('/auth')) {
+      window.dispatchEvent(new Event('sysmap-logout'))
+    }
     const e = new Error('Avval tizimga kiring')
     e.code = 401
     throw e
