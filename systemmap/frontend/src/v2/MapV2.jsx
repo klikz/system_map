@@ -273,6 +273,43 @@ function MapInner({ me }) {
     setPopup({ conn, x: x ?? window.innerWidth / 2, y: y ?? 200 })
   }
 
+  // Tanlangan elementni ekranga olib kelish (pan/zoom)
+  function absPos(nid) {
+    const n = nodes.find(x => x.id === nid)
+    if (!n) return null
+    let x = n.position.x, y = n.position.y
+    if (n.parentId) {
+      const p = nodes.find(m => m.id === n.parentId)
+      if (p) { x += p.position.x; y += p.position.y }
+    }
+    return { x, y }
+  }
+
+  function centerItem(item) {
+    if (!item) return
+    setTimeout(() => {
+      if (item.type === 'block') {
+        const p = absPos('blk-' + item.id)
+        if (p) rf.setCenter(p.x + 100, p.y + 26, { zoom: 1.15, duration: 500 })
+      } else if (item.type === 'system') {
+        const p = absPos('sys-' + item.id)
+        if (p) rf.setCenter(p.x + SYS_W / 2, p.y + 150, { zoom: 0.9, duration: 500 })
+      } else if (item.type === 'conn') {
+        const e = edges.find(x => x.id === 'e-' + item.id)
+        if (e) {
+          const a = absPos(e.source), b = absPos(e.target)
+          if (a && b) rf.setCenter((a.x + b.x) / 2, (a.y + b.y) / 2, { zoom: 1.1, duration: 500 })
+        }
+      }
+    }, 60)
+  }
+
+  // Sidebar'dan tanlash: tanlash + markazlash
+  function handleSelect(item) {
+    setSel(item)
+    centerItem(item)
+  }
+
   function onNodeClick(e, node) {
     if (node.type === 'block') setSel({ type: 'block', id: +node.id.slice(4) })
     else if (node.type === 'system') setSel({ type: 'system', id: +node.id.slice(4) })
@@ -292,7 +329,7 @@ function MapInner({ me }) {
     <div className="layout">
       <Sidebar
         systems={systems} stores={stores} conns={conns} sel={sel} isAdmin={isAdmin}
-        onSelect={setSel} onAddBlock={addBlock} onAddSystem={addSystem}
+        onSelect={handleSelect} onAddBlock={addBlock} onAddSystem={addSystem}
         onExportCSV={exportCSV} onExportXLSX={exportXLSX}
       />
 

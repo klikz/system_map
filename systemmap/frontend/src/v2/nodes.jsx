@@ -15,9 +15,9 @@ export function SystemNode({ id, data, selected }) {
   return (
     <div className="v2-sys" style={{
       width: '100%', height: '100%', borderRadius: 14,
-      border: `2px solid ${selected ? '#67e8f9' : (s.color || '#22d3ee') + '88'}`,
+      border: `2px solid ${selected ? '#ffffff' : (s.color || '#22d3ee') + '88'}`,
       background: 'rgba(15,23,42,.72)', backdropFilter: 'blur(2px)',
-      boxShadow: selected ? '0 0 0 3px #22d3ee33' : '0 6px 24px rgba(0,0,0,.35)',
+      boxShadow: selected ? '0 0 0 3px #ffffff55, 0 0 22px #ffffff33' : '0 6px 24px rgba(0,0,0,.35)',
     }}>
       <div className="v2-sys-head" style={{ borderColor: (s.color || '#22d3ee') + '55' }}>
         <span className="v2-dot" style={{ background: s.color || '#22d3ee' }} />
@@ -63,8 +63,8 @@ export function BlockNode({ id, data, selected }) {
 
   return (
     <div className="v2-block" style={{
-      borderColor: selected ? '#22d3ee' : '#334e68',
-      boxShadow: selected ? '0 0 0 3px #22d3ee44' : '0 3px 10px rgba(0,0,0,.4)',
+      borderColor: selected ? '#ffffff' : '#334e68',
+      boxShadow: selected ? '0 0 0 3px #ffffff66, 0 0 18px #ffffff44' : '0 3px 10px rgba(0,0,0,.4)',
     }}>
       <Handle type="target" id="in-l" position={Position.Left} className="v2-handle" />
       <Handle type="target" id="in-t" position={Position.Top} className="v2-handle" />
