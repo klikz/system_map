@@ -14,10 +14,12 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
 - Zaxira (backup) — server ishlab turganda ham xavfsiz nusxa
 
 ## Tez ishga tushirish
-1. `systemmap` papkasida `start.bat` ni ishga tushiring.
-2. Brauzerda oching: `http://localhost:8080`
+1. (bir marta) `cp .env.example .env` — portlar shu faylda sozlanadi:
+   `PORT` (backend), `HOST` (manzil), `DEV_PORT` (frontend dev-server).
+2. `systemmap` papkasida `start.bat` ni ishga tushiring.
+3. Brauzerda oching: `http://localhost:8080`
    (jamoa a'zolari: `http://<server-kompyuter-IP>:8080`)
-3. Birinchi kirish: login `admin`, parol `admin123`.
+4. Birinchi kirish: login `admin`, parol `admin123`.
    **Dastur yangi parol kiritishni majburiy talab qiladi.**
 
 ## Jamoa serveriga joylashtirish

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,6 +22,8 @@ var webFS embed.FS
 const dbFile = "systemmap.db"
 
 func main() {
+	loadEnvFile()
+
 	// CLI rejim: systemmap.exe --backup — server ishlab turganda ham ishlaydi
 	if len(os.Args) > 1 && os.Args[1] == "--backup" {
 		runBackupOnly()
@@ -114,12 +117,45 @@ func main() {
 	sub, _ := fs.Sub(webFS, "web")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 
+	// Manzil: LISTEN (to'liq, eski usul) > HOST+PORT (.env / muhit o'zgaruvchisi)
 	addr := os.Getenv("LISTEN")
 	if addr == "" {
-		addr = "0.0.0.0:8080"
+		addr = orDefault(os.Getenv("HOST"), "0.0.0.0") + ":" + orDefault(os.Getenv("PORT"), "8080")
 	}
 	log.Println("Tizimlar Xaritasi:", addr)
 	log.Fatal(http.ListenAndServe(addr, logMW(mux)))
+}
+
+// loadEnvFile — .env faylini o'qib muhit o'zgaruvchilariga o'rnatadi.
+// Avval ish papkasidagi .env, topilmasa executable yonidagi .env qidiriladi.
+// Haqiqiy muhit o'zgaruvchilari (export PORT=...) .env dan ustun — standart konvensiya.
+func loadEnvFile() {
+	candidates := []string{".env"}
+	if exe, err := os.Executable(); err == nil {
+		candidates = append(candidates, filepath.Join(filepath.Dir(exe), ".env"))
+	}
+	for _, p := range candidates {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(b), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") {
+				continue
+			}
+			k, v, ok := strings.Cut(line, "=")
+			if !ok {
+				continue
+			}
+			k, v = strings.TrimSpace(k), strings.TrimSpace(v)
+			v = strings.Trim(v, `"'`)
+			if k != "" && os.Getenv(k) == "" {
+				os.Setenv(k, v)
+			}
+		}
+		return // faqat birinchi topilgan fayl ishlatiladi
+	}
 }
 
 // ---- yordamchilar ----

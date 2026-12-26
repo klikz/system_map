@@ -54,16 +54,16 @@ start:
 	@start "systemmap-backend" cmd /c "go run . || (echo Backend to'xtadi! & pause)"
 	@start "systemmap-frontend" cmd /c "$(CD) frontend && npm run dev || (echo Frontend to'xtadi! & pause)"
 	@$(BLANK)
-	@echo Tayyor! Brauzerda oching: http://localhost:5173
-	@echo Backend API: http://localhost:8080
+	@echo Tayyor! Brauzerda oching: http://localhost:<DEV_PORT>
+	@echo Backend API: http://localhost:<PORT> — portlar .env faylida
 else
 start:
 	@echo Backend va frontend ishga tushirilmoqda...
 	@nohup go run . > /tmp/systemmap-backend.log 2>&1 & echo $$! > .pid-backend
 	@(cd frontend && nohup npm run dev > /tmp/systemmap-frontend.log 2>&1 & echo $$! > .pid-frontend)
 	@$(BLANK)
-	@echo Tayyor! Brauzerda oching: http://localhost:5173
-	@echo Backend API: http://localhost:8080
+	@echo Tayyor! Brauzerda oching: http://localhost:<DEV_PORT>
+	@echo Backend API: http://localhost:<PORT> — portlar .env faylida
 	@echo Loglar: /tmp/systemmap-backend.log, /tmp/systemmap-frontend.log
 	@echo "To'xtatish: kill $$(cat .pid-backend .pid-frontend 2>/dev/null)"
 endif

@@ -13,3 +13,6 @@ dist/
 
 .pid-backend
 .pid-frontend
+
+# .env — maxfiy sozlamalar (namuna: .env.example)
+.env
