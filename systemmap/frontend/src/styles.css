@@ -231,6 +231,35 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); }
 .v2-rf { font-size: 12px; padding: 2px 0; }
 .v2-rf span { color: var(--muted); }
 
+/* API modal dialog (markazda) */
+.v2-modal-back {
+  position: fixed; inset: 0; z-index: 400;
+  background: rgba(2,6,23,.72); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  animation: v2fade .15s ease;
+}
+@keyframes v2fade { from { opacity: 0; } to { opacity: 1; } }
+.v2-modal {
+  width: 580px; max-width: 92vw; max-height: 84vh; overflow-y: auto;
+  background: linear-gradient(180deg, #101b31 0%, #0b1120 100%);
+  border: 1px solid #fbbf2444; border-radius: 18px;
+  box-shadow: 0 30px 90px rgba(0,0,0,.75), 0 0 0 1px rgba(251,191,36,.08);
+  animation: v2pop .18s ease;
+}
+@keyframes v2pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.v2-modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 18px 22px 14px; border-bottom: 1px solid var(--border);
+}
+.v2-modal-head b { color: #fbbf24; font-size: 16px; }
+.v2-modal-sub { font-size: 12px; color: #67e8f9; margin-top: 4px; }
+.v2-x { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 6px; }
+.v2-x:hover { color: #fff; }
+.v2-modal-body { padding: 8px 22px 14px; }
+.v2-modal-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 22px; border-top: 1px solid var(--border); }
+.v2-badge-method { background: #164e63; color: #67e8f9; padding: 2px 10px; border-radius: 6px; font-size: 12px; }
+.v2-fields-box { background: #0d1729; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 4px 0; }
+
 /* react-flow dark fix */
 .react-flow__attribution { display: none; }
 .react-flow__controls-button { background: var(--surface); border-bottom: 1px solid var(--border); fill: #cbd5e1; }

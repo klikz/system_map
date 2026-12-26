@@ -338,37 +338,40 @@ function MapInner({ me }) {
       )}
 
       {popup && (
-        <div className="v2-popup" style={{ left: Math.min(popup.x, window.innerWidth - 380), top: Math.min(popup.y, window.innerHeight - 420) }}>
-          <div className="v2-popup-head">
-            <b>⚡ Ma'lumot almashinuv API</b>
-            <button className="v2-x" onClick={() => setPopup(null)}>✕</button>
-          </div>
-          <div className="v2-popup-body">
-            <div className="v2-prow"><span>Nomi</span><b>{popup.conn.label || '—'}</b></div>
-            <div className="v2-prow"><span>Manba</span><b>{sysName(systems, stores, popup.conn.from_system_id, popup.conn.from_store_id)}</b></div>
-            <div className="v2-prow"><span>Manzil</span><b>{sysName(systems, stores, popup.conn.to_system_id, popup.conn.to_store_id)}</b></div>
+        <div className="v2-modal-back" onClick={() => setPopup(null)}>
+          <div className="v2-modal" onClick={e => e.stopPropagation()}>
+            <div className="v2-modal-head">
+              <div>
+                <b>⚡ Ma'lumot almashinuv API</b>
+                <div className="v2-modal-sub">
+                  {sysName(systems, stores, popup.conn.from_system_id, popup.conn.from_store_id)}
+                  {'  →  '}
+                  {sysName(systems, stores, popup.conn.to_system_id, popup.conn.to_store_id)}
+                </div>
+              </div>
+              <button className="v2-x" onClick={() => setPopup(null)}>✕</button>
+            </div>
 
-            <div className="v2-sec v2-sec-send">📤 YUBORISH (Request)</div>
-            {popup.conn.api_url && (
-              <div className="v2-prow"><span>URL</span><code>{popup.conn.api_url}</code></div>
-            )}
-            <div className="v2-prow"><span>Metod</span><b>{popup.conn.api_method || 'GET'}</b></div>
-            {popup.conn.auth_note && (
-              <div className="v2-prow"><span>Auth</span><code>{popup.conn.auth_note}</code></div>
-            )}
-            {popup.conn.api_headers && (
-              <div className="v2-prow"><span>Header'lar</span><code>{popup.conn.api_headers}</code></div>
-            )}
-            {popup.conn.protocol && (
-              <div className="v2-prow"><span>Protokol</span><b>{popup.conn.protocol}</b></div>
-            )}
+            <div className="v2-modal-body">
+              <div className="v2-sec v2-sec-send">📤 YUBORISH (Request)</div>
+              {popup.conn.api_url && (
+                <div className="v2-prow"><span>URL</span><code>{popup.conn.api_url}</code></div>
+              )}
+              <div className="v2-prow"><span>Metod</span><b className="v2-badge-method">{popup.conn.api_method || 'GET'}</b></div>
+              {popup.conn.auth_note && (
+                <div className="v2-prow"><span>Auth</span><code>{popup.conn.auth_note}</code></div>
+              )}
+              {popup.conn.api_headers && (
+                <div className="v2-prow"><span>Header'lar</span><code>{popup.conn.api_headers}</code></div>
+              )}
+              {popup.conn.protocol && (
+                <div className="v2-prow"><span>Protokol</span><b>{popup.conn.protocol}</b></div>
+              )}
 
-            <div className="v2-sec v2-sec-recv">📥 QAYTARISH (Response)</div>
-            <div className="v2-prow"><span>Format</span><b>{popup.conn.format || '—'}</b></div>
-            {parseRespFields(popup.conn.api_response_fields).length > 0 && (
-              <div className="v2-prow" style={{ alignItems: 'flex-start' }}>
-                <span>Field'lar</span>
-                <div>
+              <div className="v2-sec v2-sec-recv">📥 QAYTARISH (Response)</div>
+              <div className="v2-prow"><span>Format</span><b>{popup.conn.format || '—'}</b></div>
+              {parseRespFields(popup.conn.api_response_fields).length > 0 && (
+                <div className="v2-fields-box">
                   {parseRespFields(popup.conn.api_response_fields).map((f, i) => (
                     <div key={i} className="v2-rf">
                       <code>{f.name}</code>
@@ -376,23 +379,24 @@ function MapInner({ me }) {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-            {popup.conn.schedule && (
-              <div className="v2-prow"><span>Jadval</span><b>{popup.conn.schedule}</b></div>
-            )}
-            {popup.conn.transform && (
-              <div className="v2-prow"><span>Transform</span><b>{popup.conn.transform}</b></div>
-            )}
-            {popup.conn.description && (
-              <div className="v2-prow"><span>Izoh</span><b>{popup.conn.description}</b></div>
-            )}
-          </div>
-          <div className="v2-popup-foot">
-            <button className="btn btn-sm btn-accent" onClick={() => { setSel({ type: 'conn', id: popup.conn.id }); setPopup(null) }}>
-              Tahrirlash
-            </button>
-            <button className="btn btn-sm" onClick={() => setPopup(null)}>Yopish</button>
+              )}
+              {popup.conn.schedule && (
+                <div className="v2-prow"><span>Jadval</span><b>{popup.conn.schedule}</b></div>
+              )}
+              {popup.conn.transform && (
+                <div className="v2-prow"><span>Transform</span><b>{popup.conn.transform}</b></div>
+              )}
+              {popup.conn.description && (
+                <div className="v2-prow"><span>Izoh</span><b>{popup.conn.description}</b></div>
+              )}
+            </div>
+
+            <div className="v2-modal-foot">
+              <button className="btn btn-sm" onClick={() => setPopup(null)}>Yopish</button>
+              <button className="btn btn-sm btn-accent" onClick={() => { setSel({ type: 'conn', id: popup.conn.id }); setPopup(null) }}>
+                ✏️ Tahrirlash
+              </button>
+            </div>
           </div>
         </div>
       )}
