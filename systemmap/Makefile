@@ -1,5 +1,6 @@
 # ============================================================
 #  Tizimlar Xaritasi (SystemMap) — boshqaruv buyruqlari
+#  Windows VA Ubuntu/Linux'da ishlaydi.
 #
 #  make start   — backend va frontend'ni ishga tushiradi
 #  make build   — frontend + backend'ni build qiladi
@@ -15,6 +16,25 @@ REMOTE ?= origin
 URL    ?=
 MSG    ?= Loyiha yangilandi
 
+# ---------- OS aniqlash ----------
+ifeq ($(OS),Windows_NT)
+  SHELL   := cmd.exe
+  NULLD   := nul
+  CD      := cd /d
+  BIN     := systemmap.exe
+  BLANK   := echo.
+  # remote tekshiruvi (cmd sintaksisi)
+  CHECK_REMOTE := git remote get-url $(REMOTE) >nul 2>&1 || (echo Xato: "$(REMOTE)" remote topilmadi.&echo Birinchi marta shunday qiling: make push URL=https://github.com/USER/REPO.git&exit /b 1)
+else
+  SHELL   := /bin/sh
+  NULLD   := /dev/null
+  CD      := cd
+  BIN     := systemmap
+  BLANK   := echo
+  # remote tekshiruvi (sh sintaksisi)
+  CHECK_REMOTE := git remote get-url $(REMOTE) >$(NULLD) 2>&1 || { echo "Xato: $(REMOTE) remote topilmadi."; echo "Birinchi marta shunday qiling: make push URL=https://github.com/USER/REPO.git"; exit 1; }
+endif
+
 .PHONY: help start build push update
 
 help:
@@ -23,40 +43,52 @@ help:
 	@echo   make build          Frontend (vite) + backend (go) build, migratsiya avtomatik
 	@echo   make push           O'zgarishlarni commit qilib GitHub'ga yuborish
 	@echo   make update         GitHub'dan so'nggi versiyani olish
-	@echo.
+	@$(BLANK)
 	@echo   make push MSG="..."      Boshqa commit xari bilan
 	@echo   make push URL=https://...  Remote birinchi marta qo'shish
 
 # ---------- ishga tushirish (development) ----------
+ifeq ($(OS),Windows_NT)
 start:
 	@echo Backend va frontend ishga tushirilmoqda...
 	@start "systemmap-backend" cmd /c "go run . || (echo Backend to'xtadi! & pause)"
-	@start "systemmap-frontend" cmd /c "cd /d frontend && npm run dev || (echo Frontend to'xtadi! & pause)"
+	@start "systemmap-frontend" cmd /c "$(CD) frontend && npm run dev || (echo Frontend to'xtadi! & pause)"
+	@$(BLANK)
+	@echo Tayyor! Brauzerda oching: http://localhost:5173
+	@echo Backend API: http://localhost:8080
+else
+start:
+	@echo Backend va frontend ishga tushirilmoqda...
+	@nohup go run . > /tmp/systemmap-backend.log 2>&1 & echo $$! > .pid-backend
+	@(cd frontend && nohup npm run dev > /tmp/systemmap-frontend.log 2>&1 & echo $$! > .pid-frontend)
 	@echo.
 	@echo Tayyor! Brauzerda oching: http://localhost:5173
 	@echo Backend API: http://localhost:8080
+	@echo Loglar: /tmp/systemmap-backend.log, /tmp/systemmap-frontend.log
+	@echo To'xtatish: kill $$(cat .pid-backend .pid-frontend 2>/dev/null)
+endif
 
 # ---------- to'liq build ----------
 build:
-	@echo [1/2] Frontend build (vite -E web/) ...
-	@cd frontend && npm install --no-audit --no-fund && npm run build
+	@echo [1/2] Frontend build (vite -> web/) ...
+	@$(CD) frontend && npm install --no-audit --no-fund && npm run build
 	@echo [2/2] Backend build (go build) ...
-	@go build -ldflags "-s -w" -o systemmap.exe .
-	@echo.
-	@echo Build tugadi! systemmap.exe va web/ tayyor.
+	@go build -ldflags "-s -w" -o $(BIN) .
+	@$(BLANK)
+	@echo Build tugadi! $(BIN) va web/ tayyor.
 	@echo Eslatma: migratsiya server ishga tushganda avtomatik bajariladi.
 
 # ---------- GitHub'ga yuklash ----------
 push:
-	@git remote get-url $(REMOTE) >nul 2>&1 || (echo Xato: "$(REMOTE)" remote topilmadi.&echo Birinchi marta shunday qiling: make push URL=https://github.com/USER/REPO.git&exit /b 1)
-	@git add -A
+	@$(CHECK_REMOTE)
+	@git add -A :/
 	@git commit -m "$(MSG)" || echo Izoh: commit qilinadigan o'zgarish topilmadi.
 	@git push $(REMOTE) HEAD
 	@echo GitHub'ga yuklandi: $(REMOTE)/$(shell git branch --show-current)
 
 # ---------- GitHub'dan yangilash ----------
 update:
-	@git remote get-url $(REMOTE) >nul 2>&1 || (echo Xato: "$(REMOTE)" remote topilmadi.&exit /b 1)
+	@$(CHECK_REMOTE)
 	@git pull $(REMOTE)
-	@echo.
+	@$(BLANK)
 	@echo Yangilandi! Yangi versiyani qurish uchun: make build

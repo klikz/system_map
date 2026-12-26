@@ -10,3 +10,6 @@ systemmap/secret.key
 node_modules/
 dist/
 *.exe~
+
+.pid-backend
+.pid-frontend
