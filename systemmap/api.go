@@ -94,7 +94,7 @@ func (s *Server) deleteSystem(w http.ResponseWriter, r *http.Request) {
 // ---------- stores ----------
 
 func (s *Server) listStores(w http.ResponseWriter, r *http.Request) {
-	q := `SELECT id,system_id,name,kind,ref,key_fields,description FROM data_stores`
+	q := `SELECT id,system_id,name,kind,ref,key_fields,description,pos_x,pos_y FROM data_stores`
 	args := []any{}
 	conds := []string{}
 	if sid := r.URL.Query().Get("system_id"); sid != "" {
@@ -119,7 +119,7 @@ func (s *Server) listStores(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var x Store
 		var kf string
-		if err := rows.Scan(&x.ID, &x.SystemID, &x.Name, &x.Kind, &x.Ref, &kf, &x.Description); err != nil {
+		if err := rows.Scan(&x.ID, &x.SystemID, &x.Name, &x.Kind, &x.Ref, &kf, &x.Description, &x.PosX, &x.PosY); err != nil {
 			fail(w, 500, err.Error())
 			return
 		}
@@ -138,10 +138,10 @@ func (s *Server) createStore(w http.ResponseWriter, r *http.Request) {
 	if len(b.KeyFieldsJSON) == 0 {
 		b.KeyFieldsJSON = json.RawMessage("[]")
 	}
-	res, err := s.db.Exec(`INSERT INTO data_stores(system_id,name,kind,ref,key_fields,description,created_by)
-		VALUES(?,?,?,?,?,?,?)`,
+	res, err := s.db.Exec(`INSERT INTO data_stores(system_id,name,kind,ref,key_fields,description,pos_x,pos_y,created_by)
+		VALUES(?,?,?,?,?,?,?,?,?)`,
 		b.SystemID, clean(b.Name), orDefault(b.Kind, "model"), b.Ref,
-		string(b.KeyFieldsJSON), b.Description, userFromCtx(r).ID)
+		string(b.KeyFieldsJSON), b.Description, b.PosX, b.PosY, userFromCtx(r).ID)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -160,9 +160,9 @@ func (s *Server) updateStore(w http.ResponseWriter, r *http.Request) {
 	}
 	s.saveRevision(r, "store", id)
 	_, err := s.db.Exec(`UPDATE data_stores SET name=?,kind=?,ref=?,key_fields=?,
-		description=?,updated_at=datetime('now') WHERE id=?`,
+		description=?,pos_x=?,pos_y=?,updated_at=datetime('now') WHERE id=?`,
 		clean(b.Name), b.Kind, b.Ref, nullBytes(b.KeyFieldsJSON, "[]"),
-		b.Description, id)
+		b.Description, b.PosX, b.PosY, id)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -296,6 +296,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 		nodes = append(nodes, map[string]any{
 			"id": 100000 + st.ID, "type": "store", "name": st.Name,
 			"kind": st.Kind, "system_id": st.SystemID,
+			"pos_x": st.PosX, "pos_y": st.PosY,
 		})
 	}
 	edges := make([]map[string]any, 0)
@@ -311,6 +312,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 			"id": c.ID, "from": from, "to": to, "label": c.Label,
 			"direction": c.Direction, "protocol": c.Protocol, "format": c.Format,
 			"schedule": c.Schedule, "description": c.Description,
+			"api_url": c.ApiURL, "auth_note": c.AuthNote,
 		})
 	}
 	sendJSON(w, 200, map[string]any{"nodes": nodes, "edges": edges})
@@ -334,7 +336,7 @@ func (s *Server) systemsList() ([]System, error) {
 }
 
 func (s *Server) storesList() ([]Store, error) {
-	rows, err := s.db.Query("SELECT id,system_id,name,kind FROM data_stores ORDER BY name")
+	rows, err := s.db.Query("SELECT id,system_id,name,kind,pos_x,pos_y FROM data_stores ORDER BY name")
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +344,7 @@ func (s *Server) storesList() ([]Store, error) {
 	out := []Store{}
 	for rows.Next() {
 		var x Store
-		if err := rows.Scan(&x.ID, &x.SystemID, &x.Name, &x.Kind); err != nil {
+		if err := rows.Scan(&x.ID, &x.SystemID, &x.Name, &x.Kind, &x.PosX, &x.PosY); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
@@ -352,7 +354,7 @@ func (s *Server) storesList() ([]Store, error) {
 
 func (s *Server) connsList() ([]Connection, error) {
 	rows, err := s.db.Query(`SELECT id,from_system_id,to_system_id,from_store_id,to_store_id,
-		label,direction,protocol,format,schedule,description FROM connections ORDER BY id`)
+		label,direction,protocol,format,schedule,description,api_url,auth_note FROM connections ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +363,8 @@ func (s *Server) connsList() ([]Connection, error) {
 	for rows.Next() {
 		var x Connection
 		if err := rows.Scan(&x.ID, &x.FromSystemID, &x.ToSystemID, &x.FromStoreID, &x.ToStoreID,
-			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Description); err != nil {
+			&x.Label, &x.Direction, &x.Protocol, &x.Format, &x.Schedule, &x.Description,
+			&x.ApiURL, &x.AuthNote); err != nil {
 			return nil, err
 		}
 		out = append(out, x)

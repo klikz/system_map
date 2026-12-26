@@ -1,0 +1,386 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ReactFlow, Background, Controls, MiniMap,
+  useNodesState, useEdgesState, useReactFlow, ReactFlowProvider,
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
+import { api, exportCSV, exportXLSX } from '../api'
+import { SystemNode, BlockNode, PortalNode } from './nodes'
+import { ApiEdge } from './ApiEdge'
+import Inspector from './Inspector'
+import Sidebar from './Sidebar'
+import ContextMenu from './ContextMenu'
+import Palette from './Palette'
+import OdooImport from '../OdooImport'
+import DataImport from '../DataImport'
+
+const nodeTypes = { system: SystemNode, block: BlockNode, portal: PortalNode }
+const edgeTypes = { api: ApiEdge }
+
+const SYS_W = 500
+const SYS_HEAD = 46
+const BLK_W = 200
+const BLK_H = 52
+const sysHeight = n => Math.max(210, SYS_HEAD + 24 + n * 66)
+
+const edgeColor = c =>
+  c?.schedule === 'real-time' ? '#34d399' :
+  c?.schedule === 'kunlik' ? '#fbbf24' :
+  c?.schedule === 'haftalik' ? '#818cf8' : '#64748b'
+
+export default function MapV2({ me }) {
+  return (
+    <ReactFlowProvider>
+      <MapInner me={me} />
+    </ReactFlowProvider>
+  )
+}
+
+function MapInner({ me }) {
+  const [systems, setSystems] = useState([])
+  const [stores, setStores] = useState([])
+  const [conns, setConns] = useState([])
+  const [focus, setFocus] = useState(null)
+  const [sel, setSel] = useState(null)
+  const [ctx, setCtx] = useState(null)
+  const [palette, setPalette] = useState(false)
+  const [popup, setPopup] = useState(null)
+  const [err, setErr] = useState('')
+  const [showOdoo, setShowOdoo] = useState(false)
+  const [showData, setShowData] = useState(false)
+  const [nodes, setNodes, onNodesChange] = useNodesState([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const rf = useReactFlow()
+  const layoutRef = useRef([])
+  const isAdmin = me.role === 'admin'
+
+  const reload = useCallback(async () => {
+    try {
+      const [s, st, c] = await Promise.all([api.systems(), api.stores(), api.connections()])
+      setSystems(s); setStores(st); setConns(c); setErr('')
+    } catch (e) {
+      if (e.code === 401) throw e
+      setErr(e.message)
+    }
+  }, [])
+
+  useEffect(() => { reload() }, [reload])
+
+  // Ctrl+K palette
+  useEffect(() => {
+    const h = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p) }
+      if (e.key === 'Escape') { setPalette(false); setCtx(null); setPopup(null) }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+
+  // ---- grafni qurish ----
+  useEffect(() => {
+    const bySys = {}
+    stores.forEach(st => (bySys[st.system_id] ||= []).push(st))
+
+    const newNodes = []
+    const newEdges = []
+    const rects = []
+
+    if (!focus) {
+      // --- Barcha tizimlar ko'rinishi ---
+      const cols = Math.max(1, Math.ceil(Math.sqrt(systems.length)))
+      systems.forEach((s, i) => {
+        const col = i % cols, row = Math.floor(i / cols)
+        const x = 60 + col * (SYS_W + 80)
+        const y = 60 + row * 480
+        const count = (bySys[s.id] || []).length
+        const h = sysHeight(count)
+        rects.push({ id: s.id, x, y, w: SYS_W, h })
+        newNodes.push({
+          id: 'sys-' + s.id, type: 'system', position: { x, y },
+          style: { width: SYS_W, height: h },
+          data: {
+            system: s, count, isAdmin,
+            onAddBlock: id => addBlock(id),
+            onFocus: id => { setFocus(id); setSel(null) },
+            onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
+          },
+          selected: sel?.type === 'system' && sel.id === s.id,
+        })
+        ;(bySys[s.id] || []).forEach((st, j) => {
+          const auto = !st.pos_x && !st.pos_y
+          newNodes.push({
+            id: 'blk-' + st.id, type: 'block', parentId: 'sys-' + s.id,
+            position: { x: auto ? 24 : st.pos_x, y: auto ? SYS_HEAD + 16 + j * 66 : st.pos_y },
+            style: { width: BLK_W, height: BLK_H },
+            data: {
+              block: st, isAdmin,
+              onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })),
+            },
+            selected: sel?.type === 'block' && sel.id === st.id,
+          })
+        })
+      })
+    } else {
+      // --- Focus: bitta tizim ichi + tashqi portalrlar ---
+      const s = systems.find(x => x.id === focus)
+      if (s) {
+        const list = bySys[s.id] || []
+        const h = sysHeight(list.length)
+        newNodes.push({
+          id: 'sys-' + s.id, type: 'system', position: { x: 60, y: 80 },
+          style: { width: 760, height: h },
+          data: {
+            system: s, count: list.length, isAdmin,
+            onAddBlock: id => addBlock(id),
+            onFocus: () => setFocus(null),
+            onRename: (id, name) => act(() => api.updateSystem(id, { ...s, name })),
+          },
+          selected: sel?.type === 'system' && sel.id === s.id,
+        })
+        list.forEach((st, j) => {
+          newNodes.push({
+            id: 'blk-' + st.id, type: 'block', parentId: 'sys-' + s.id,
+            position: { x: 24 + (j % 3) * 240, y: SYS_HEAD + 16 + Math.floor(j / 3) * 66 },
+            style: { width: BLK_W, height: BLK_H },
+            data: { block: st, isAdmin, onRename: (id, name) => act(() => api.updateStore(id, { ...st, name })) },
+            selected: sel?.type === 'block' && sel.id === st.id,
+          })
+        })
+        systems.filter(x => x.id !== focus).forEach((os, i) => {
+          newNodes.push({
+            id: 'portal-' + os.id, type: 'portal', position: { x: 920, y: 90 + i * 90 },
+            style: { width: 220, height: 60 },
+            data: { system: os }, draggable: false,
+          })
+        })
+      }
+    }
+
+    // strelkalar
+    conns.forEach(c => {
+      let src = c.from_store_id ? 'blk-' + c.from_store_id : 'sys-' + c.from_system_id
+      let tgt = c.to_store_id ? 'blk-' + c.to_store_id : 'sys-' + c.to_system_id
+      if (focus) {
+        if (c.from_system_id !== focus) src = 'portal-' + c.from_system_id
+        if (c.to_system_id !== focus) tgt = 'portal-' + c.to_system_id
+      }
+      if (src === tgt) return
+      newEdges.push({
+        id: 'e-' + c.id, source: src, target: tgt, type: 'api',
+        data: { conn: c, color: edgeColor(c), onOpenConn: openConnPopup },
+        selected: sel?.type === 'conn' && sel.id === c.id,
+      })
+    })
+
+    layoutRef.current = rects
+    setNodes(newNodes)
+    setEdges(newEdges)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [systems, stores, conns, focus, sel])
+
+  // ---- amallar ----
+  async function act(fn) {
+    try { await fn(); await reload() } catch (e) { setErr(e.message) }
+  }
+
+  function addSystem() {
+    const name = window.prompt('Yangi tizim nomi:')
+    if (!name) return
+    act(() => api.createSystem({ name, kind: 'system', color: '#22d3ee' }))
+  }
+
+  function addBlock(sysId) {
+    const name = window.prompt('Yangi blok nomi:')
+    if (!name) return
+    act(() => api.createStore2({ system_id: sysId, name, kind: 'model' }))
+  }
+
+  function onConnect(params) {
+    const parse = nid => {
+      if (nid.startsWith('blk-')) {
+        const st = stores.find(x => x.id === +nid.slice(4))
+        return st ? { store: st.id, system: st.system_id } : null
+      }
+      if (nid.startsWith('sys-')) return { store: null, system: +nid.slice(4) }
+      return null
+    }
+    const a = parse(params.source), b = parse(params.target)
+    if (!a || !b) return
+    setSel({
+      type: 'conn-new',
+      from_store_id: a.store, to_store_id: b.store,
+      from_system_id: a.system, to_system_id: b.system,
+    })
+  }
+
+  function onNodeDragStop(e, node) {
+    if (node.type !== 'block') return
+    const st = stores.find(x => x.id === +node.id.slice(4))
+    if (!st) return
+    // boshqa tizim ustiga tushdimi?
+    const parent = nodes.find(n => n.id === node.parentId)
+    if (parent) {
+      const absX = parent.position.x + node.position.x
+      const absY = parent.position.y + node.position.y
+      const hit = layoutRef.current.find(r =>
+        r.id !== st.system_id &&
+        absX >= r.x && absX <= r.x + r.w && absY >= r.y && absY <= r.y + r.h)
+      if (hit) {
+        act(() => api.updateStore(st.id, {
+          ...st, system_id: hit.id,
+          pos_x: absX - hit.x, pos_y: absY - hit.y,
+        }))
+        return
+      }
+    }
+    act(() => api.updateStore(st.id, { ...st, pos_x: node.position.x, pos_y: node.position.y }))
+  }
+
+  function openConnPopup(conn, x, y) {
+    setPopup({ conn, x: x ?? window.innerWidth / 2, y: y ?? 200 })
+    setSel({ type: 'conn', id: conn.id })
+  }
+
+  function onNodeClick(e, node) {
+    if (node.type === 'block') setSel({ type: 'block', id: +node.id.slice(4) })
+    else if (node.type === 'system') setSel({ type: 'system', id: +node.id.slice(4) })
+    else if (node.type === 'portal') { setFocus(+node.id.slice(7)); setSel(null) }
+    setPopup(null)
+  }
+
+  function onEdgeClick(e, edge) {
+    setSel({ type: 'conn', id: edge.data.conn.id })
+  }
+
+  function onNodeDoubleClick(e, node) {
+    if (node.type === 'system' && !focus) { setFocus(+node.id.slice(4)); setSel(null) }
+  }
+
+  return (
+    <div className="layout">
+      <Sidebar
+        systems={systems} stores={stores} conns={conns} sel={sel} isAdmin={isAdmin}
+        onSelect={setSel} onAddBlock={addBlock} onAddSystem={addSystem}
+        onOdoo={() => setShowOdoo(true)} onData={() => setShowData(true)}
+        onExportCSV={exportCSV} onExportXLSX={exportXLSX}
+      />
+
+      <div className="canvas">
+        {focus && (
+          <div className="v2-crumb">
+            <button className="btn btn-sm" onClick={() => { setFocus(null); setSel(null) }}>
+              ← Barcha tizimlar
+            </button>
+            <span>›</span>
+            <b>{systems.find(s => s.id === focus)?.name}</b>
+          </div>
+        )}
+        {systems.length === 0 && isAdmin && (
+          <div className="v2-empty">
+            <h3>Xarita hozircha bo'sh</h3>
+            <p>1. Chap paneldan <b>+ Tizim qo'shish</b> yoki Ctrl+K → "Tizim qo'shish"</p>
+            <p>2. Tizim sarlavhasidagi <b>+</b> bilan blok qo'shing</p>
+            <p>3. Blok chekkasidagi nuqtadan boshqa blokka tortib <b>bog'lang</b></p>
+            <button className="btn btn-accent" onClick={addSystem}>+ Birinchi tizimni qo'shish</button>
+          </div>
+        )}
+        <ReactFlow
+          nodes={nodes} edges={edges}
+          nodeTypes={nodeTypes} edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
+          onConnect={onConnect} onNodeClick={onNodeClick} onEdgeClick={onEdgeClick}
+          onNodeDragStop={onNodeDragStop} onNodeDoubleClick={onNodeDoubleClick}
+          onPaneClick={() => { setSel(null); setPopup(null) }}
+          onNodeContextMenu={(e, n) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, kind: 'node', node: n }) }}
+          onEdgeContextMenu={(e, ed) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, kind: 'edge', edge: ed }) }}
+          onPaneContextMenu={e => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, kind: 'pane' }) }}
+          fitView
+          minZoom={0.2} maxZoom={2}
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background color="#1e293b" gap={24} />
+          <Controls showInteractive={false} />
+          <MiniMap
+            nodeColor={n => n.type === 'system' ? '#164e63' : n.type === 'block' ? '#22d3ee' : '#334155'}
+            style={{ background: '#0b1120' }}
+          />
+          <svg style={{ position: 'absolute', width: 0, height: 0 }}>
+            <defs>
+              <marker id="v2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" />
+              </marker>
+              <marker id="v2-arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M10,0 L0,5 L10,10 z" fill="context-stroke" />
+              </marker>
+            </defs>
+          </svg>
+        </ReactFlow>
+        {err && <div className="v2-err">{err}</div>}
+      </div>
+
+      {sel && (
+        <Inspector sel={sel} systems={systems} stores={stores} conns={conns}
+          act={act} onClose={() => setSel(null)} onEditSys={addBlock} me={me} />
+      )}
+
+      {ctx && (
+        <ContextMenu ctx={ctx} systems={systems} stores={stores}
+          onClose={() => setCtx(null)}
+          onAddSystem={addSystem} onAddBlock={addBlock}
+          onSelect={setSel} onFocus={setFocus}
+          act={act} />
+      )}
+
+      {palette && (
+        <Palette systems={systems} stores={stores}
+          onClose={() => setPalette(false)}
+          onAddSystem={addSystem} onSelect={setSel} onFocus={setFocus} />
+      )}
+
+      {popup && (
+        <div className="v2-popup" style={{ left: Math.min(popup.x, window.innerWidth - 360), top: Math.min(popup.y, window.innerHeight - 300) }}>
+          <div className="v2-popup-head">
+            <b>⚡ Ma'lumot almashinuv API</b>
+            <button className="v2-x" onClick={() => setPopup(null)}>✕</button>
+          </div>
+          <div className="v2-popup-body">
+            <div className="v2-prow"><span>Nomi</span><b>{popup.conn.label || '—'}</b></div>
+            <div className="v2-prow"><span>Manba</span><b>{sysName(systems, stores, popup.conn.from_system_id, popup.conn.from_store_id)}</b></div>
+            <div className="v2-prow"><span>Manzil</span><b>{sysName(systems, stores, popup.conn.to_system_id, popup.conn.to_store_id)}</b></div>
+            {popup.conn.api_url && (
+              <div className="v2-prow"><span>API URL</span><code>{popup.conn.api_url}</code></div>
+            )}
+            {popup.conn.auth_note && (
+              <div className="v2-prow"><span>Auth</span><code>{popup.conn.auth_note}</code></div>
+            )}
+            <div className="v2-prow"><span>Protokol / Format</span><b>{[popup.conn.protocol, popup.conn.format].filter(Boolean).join(' · ') || '—'}</b></div>
+            <div className="v2-prow"><span>Jadval</span><b>{popup.conn.schedule || '—'}</b></div>
+            {popup.conn.transform && (
+              <div className="v2-prow"><span>Transform</span><b>{popup.conn.transform}</b></div>
+            )}
+            {popup.conn.description && (
+              <div className="v2-prow"><span>Izoh</span><b>{popup.conn.description}</b></div>
+            )}
+          </div>
+          <div className="v2-popup-foot">
+            <button className="btn btn-sm btn-accent" onClick={() => { setSel({ type: 'conn', id: popup.conn.id }); setPopup(null) }}>
+              Tahrirlash
+            </button>
+            <button className="btn btn-sm" onClick={() => setPopup(null)}>Yopish</button>
+          </div>
+        </div>
+      )}
+
+      {showOdoo && <OdooImport onClose={() => setShowOdoo(false)} onDone={() => { setShowOdoo(false); reload() }} />}
+      {showData && <DataImport systems={systems} onClose={() => setShowData(false)} onDone={() => { setShowData(false); reload() }} />}
+    </div>
+  )
+
+  function sysName(systems, stores, sysId, storeId) {
+    const s = systems.find(x => x.id === sysId)
+    if (!s) return '?'
+    if (!storeId) return s.name
+    const st = stores.find(x => x.id === storeId)
+    return s.name + ' › ' + (st?.name || '?')
+  }
+}

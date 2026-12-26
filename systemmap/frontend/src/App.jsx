@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import Login from './Login'
-import MapPage from './MapPage'
+import MapV2 from './v2/MapV2'
 import HistoryPage from './HistoryPage'
 import UsersPage from './UsersPage'
 import ReportPage from './ReportPage'
@@ -48,7 +48,7 @@ export default function App() {
           <button className="btn btn-sm" onClick={logout}>Chiqish</button>
         </span>
       </div>
-      {tab === 'map' && <MapPage me={me} />}
+      {tab === 'map' && <MapV2 me={me} />}
       {tab === 'history' && <HistoryPage />}
       {tab === 'report' && <ReportPage />}
       {tab === 'users' && me.role === 'admin' && <UsersPage me={me} />}

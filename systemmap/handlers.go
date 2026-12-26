@@ -44,6 +44,8 @@ type Store struct {
 	Ref           string          `json:"ref"`
 	KeyFieldsJSON json.RawMessage `json:"key_fields"`
 	Description   string          `json:"description"`
+	PosX          float64         `json:"pos_x"`
+	PosY          float64         `json:"pos_y"`
 }
 
 type Connection struct {
@@ -146,6 +148,8 @@ CREATE TABLE IF NOT EXISTS annotations (
 	db.Exec("ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_url TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE connections ADD COLUMN auth_note TEXT NOT NULL DEFAULT ''")
+	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_x REAL NOT NULL DEFAULT 0")
+	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_y REAL NOT NULL DEFAULT 0")
 	return nil
 }
 
