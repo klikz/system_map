@@ -16,3 +16,6 @@ dist/
 
 # .env — maxfiy sozlamalar (namuna: .env.example)
 .env
+
+# Build natijalari
+systemmap/build/

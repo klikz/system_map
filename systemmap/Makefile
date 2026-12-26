@@ -40,7 +40,7 @@ endif
 help:
 	@echo Buyruqlar:
 	@echo   make start    - Backend 8080 va frontend 5173 ni ishga tushirish
-	@echo   make build    - Frontend + backend build, migratsiya avtomatik
+	@echo   make build    - Frontend + backend build, natija build/ papkasida
 	@echo   make push     - O'zgarishlarni commit qilib GitHub'ga yuborish
 	@echo   make update   - GitHub'dan so'nggi versiyani olish
 	@$(BLANK)
@@ -68,15 +68,34 @@ start:
 	@echo "To'xtatish: kill $$(cat .pid-backend .pid-frontend 2>/dev/null)"
 endif
 
-# ---------- to'liq build ----------
+# ---------- to'liq build (natija: build/ papkasi) ----------
+ifeq ($(OS),Windows_NT)
 build:
-	@echo 1/2: Frontend build - vite, natija web/ papkasida ...
+	@echo 1/3: Frontend build - vite, natija web/ papkasida ...
 	@$(CD) frontend && npm install --no-audit --no-fund && npm run build
-	@echo 2/2: Backend build - go build ...
-	@go build -ldflags "-s -w" -o $(BIN) .
+	@echo 2/3: Backend build - go build ...
+	@if not exist build mkdir build
+	@go build -ldflags "-s -w" -o build\$(BIN) .
+	@echo 3/3: build/ papkasiga yig'ish ...
+	@xcopy /e /i /y /q web build\web >nul
+	@copy /y .env.example build\ >nul
+	@copy /y start.bat build\ >nul
 	@$(BLANK)
-	@echo Build tugadi! $(BIN) va web/ tayyor.
+	@echo Build tugadi! Hammasi build/ papkasida: $(BIN), web/, start.bat, .env.example
 	@echo Eslatma: migratsiya server ishga tushganda avtomatik bajariladi.
+else
+build:
+	@echo 1/3: Frontend build - vite, natija web/ papkasida ...
+	@$(CD) frontend && npm install --no-audit --no-fund && npm run build
+	@echo 2/3: Backend build - go build ...
+	@mkdir -p build
+	@go build -ldflags "-s -w" -o build/$(BIN) .
+	@echo 3/3: build/ papkasiga joylash ...
+	@rm -rf build/web && cp -r web build/web && cp .env.example build/
+	@$(BLANK)
+	@echo Build tugadi! Hammasi build/ papkasida: $(BIN), web/, .env.example
+	@echo Eslatma: migratsiya server ishga tushganda avtomatik bajariladi.
+endif
 
 # ---------- GitHub'ga yuklash ----------
 push:

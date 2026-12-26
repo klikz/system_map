@@ -23,8 +23,9 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
    **Dastur yangi parol kiritishni majburiy talab qiladi.**
 
 ## Jamoa serveriga joylashtirish
-1. `systemmap.exe`, `web/` papkasi va `backups/` papkasini server kompyuterga ko'chiring
-   (yoki butun `systemmap` papkasini nusxalang — `node_modules` va `frontend/src` kerak emas).
+1. `make build` (yoki Windows'da `frontend`da npm build + `go build`) dan keyin
+   `build/` papkasini serverga ko'chiring: binary, `web/`, `start.bat`, `.env.example`.
+   Sozlash: `.env.example` ni `.env` ga nusxalab, portlarni o'zgartiring.
 2. Windows firewall'da 8080 portni oching (bir marta, administrator sifatida):
    ```
    netsh advfirewall firewall add rule name="Tizimlar Xaritasi" dir=in action=allow protocol=TCP localport=8080
@@ -34,7 +35,7 @@ To'liq offline ishlaydi — cloud/internet talab qilinmaydi
 ## Muhim fayllar
 | Fayl | Vazifa |
 |---|---|
-| `systemmap.exe` | Bitta fayldagi server (backend + frontend ichida) |
+| `build/systemmap.exe` | Bitta fayldagi server (backend + frontend ichida) — `make build` dan keyin |
 | `systemmap.db` | Barcha ma'lumot (SQLite) — **zaxira shu faylni nusxalash** |
 | `secret.key` | JWT imzo kaliti — o'chirmang (o'chirilsa, barcha sessiyalar yopiladi) |
 | `backups/` | Zaxira nusxalari (`backups.bat` yoki UI'dagi 💾 tugmasi) |
