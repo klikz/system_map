@@ -77,6 +77,13 @@ function MapInner({ me }) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
+  // Layout reset (App'dagi Reset tugmasidan)
+  useEffect(() => {
+    const h = () => { setFocus(null); setSel(null); reload() }
+    window.addEventListener('sysmap-layout-reset', h)
+    return () => window.removeEventListener('sysmap-layout-reset', h)
+  }, [reload])
+
   // ---- grafni qurish ----
   useEffect(() => {
     const bySys = {}
@@ -93,11 +100,13 @@ function MapInner({ me }) {
       const colY = new Array(cols).fill(60)
       systems.forEach((s, i) => {
         const col = i % cols
-        const x = 60 + col * (SYS_W + 110)
-        const y = colY[col]
+        let x = 60 + col * (SYS_W + 110)
+        let y = colY[col]
         const count = (bySys[s.id] || []).length
         const h = sysHeight(count)
         colY[col] += h + 90
+        // Saqlangan joylashuv bo'lsa — uni ishlatamiz (drag qilib saqlangan)
+        if (s.pos_x || s.pos_y) { x = s.pos_x; y = s.pos_y }
         rects.push({ id: s.id, x, y, w: SYS_W, h })
         newNodes.push({
           id: 'sys-' + s.id, type: 'system', position: { x, y },
@@ -237,6 +246,11 @@ function MapInner({ me }) {
   }
 
   function onNodeDragStop(e, node) {
+    if (node.type === 'system') {
+      const s = systems.find(x => x.id === +node.id.slice(4))
+      if (s) act(() => api.updateSystem(s.id, { ...s, pos_x: node.position.x, pos_y: node.position.y }))
+      return
+    }
     if (node.type !== 'block') return
     const st = stores.find(x => x.id === +node.id.slice(4))
     if (!st) return
@@ -261,7 +275,6 @@ function MapInner({ me }) {
 
   function openConnPopup(conn, x, y) {
     setPopup({ conn, x: x ?? window.innerWidth / 2, y: y ?? 200 })
-    setSel({ type: 'conn', id: conn.id })
   }
 
   function onNodeClick(e, node) {

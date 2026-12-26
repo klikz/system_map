@@ -30,7 +30,7 @@ export function ApiEdge({
       {/* Icon — edge koordinatalarida, chiziq o'rtasida */}
       <g
         transform={`translate(${labelX}, ${labelY})`}
-        style={{ cursor: 'pointer' }}
+        style={{ cursor: 'pointer', pointerEvents: 'all' }}
         onClick={e => { e.stopPropagation(); data.onOpenConn(conn) }}
       >
         {/* katta shaffof hit-area — bosish oson bo'lishi uchun */}

@@ -30,6 +30,14 @@ export default function App() {
     } catch (e) { alert(e.message) }
   }
 
+  async function doReset() {
+    if (!confirm('Barcha joylashuvlar (tizim va bloklar) default holatga qaytarilsinmi?')) return
+    try {
+      await api.layoutReset()
+      window.dispatchEvent(new Event('sysmap-layout-reset'))
+    } catch (e) { alert(e.message) }
+  }
+
   return (
     <>
       {me.must_change && <ChangePasswordModal me={me} onDone={() => api.me().then(setMe).catch(() => {})} />}
@@ -43,6 +51,7 @@ export default function App() {
             <a className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Foydalanuvchilar</a>}
         </nav>
         <span className="who">
+          {me.role === 'admin' && <button className="btn btn-sm" onClick={doReset} title="Barcha joylashuvlarni defaultga qaytarish">🔄 Reset</button>}
           {me.role === 'admin' && <button className="btn btn-sm" onClick={doBackup}>💾 Zaxira</button>}
           <span className={'badge ' + me.role}>{me.username} · {me.role}</span>
           <button className="btn btn-sm" onClick={logout}>Chiqish</button>

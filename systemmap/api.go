@@ -14,7 +14,7 @@ import (
 // ---------- systems ----------
 
 func (s *Server) listSystems(w http.ResponseWriter, r *http.Request) {
-	q := `SELECT id,name,kind,color,description,created_at,updated_at FROM systems`
+	q := `SELECT id,name,kind,color,description,pos_x,pos_y,created_at,updated_at FROM systems`
 	args := []any{}
 	if qq := r.URL.Query().Get("q"); clean(qq) != "" {
 		q += " WHERE name LIKE ?"
@@ -30,7 +30,7 @@ func (s *Server) listSystems(w http.ResponseWriter, r *http.Request) {
 	out := []System{}
 	for rows.Next() {
 		var x System
-		if err := rows.Scan(&x.ID, &x.Name, &x.Kind, &x.Color, &x.Description, &x.CreatedAt, &x.UpdatedAt); err != nil {
+		if err := rows.Scan(&x.ID, &x.Name, &x.Kind, &x.Color, &x.Description, &x.PosX, &x.PosY, &x.CreatedAt, &x.UpdatedAt); err != nil {
 			fail(w, 500, err.Error())
 			return
 		}
@@ -69,9 +69,9 @@ func (s *Server) updateSystem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.saveRevision(r, "system", id)
-	_, err = s.db.Exec(`UPDATE systems SET name=?,kind=?,color=?,description=?,
+	_, err = s.db.Exec(`UPDATE systems SET name=?,kind=?,color=?,description=?,pos_x=?,pos_y=?,
 		updated_at=datetime('now') WHERE id=?`,
-		clean(b.Name), b.Kind, b.Color, b.Description, id)
+		clean(b.Name), b.Kind, b.Color, b.Description, b.PosX, b.PosY, id)
 	if err != nil {
 		fail(w, 500, err.Error())
 		return
@@ -291,6 +291,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 		nodes = append(nodes, map[string]any{
 			"id": sys.ID, "type": "system", "name": sys.Name,
 			"kind": sys.Kind, "color": sys.Color,
+			"pos_x": sys.PosX, "pos_y": sys.PosY,
 		})
 	}
 	for _, st := range stores {
@@ -323,7 +324,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) systemsList() ([]System, error) {
-	rows, err := s.db.Query("SELECT id,name,kind,color FROM systems ORDER BY name")
+	rows, err := s.db.Query("SELECT id,name,kind,color,pos_x,pos_y FROM systems ORDER BY name")
 	if err != nil {
 		return nil, err
 	}
@@ -331,12 +332,20 @@ func (s *Server) systemsList() ([]System, error) {
 	out := []System{}
 	for rows.Next() {
 		var x System
-		if err := rows.Scan(&x.ID, &x.Name, &x.Kind, &x.Color); err != nil {
+		if err := rows.Scan(&x.ID, &x.Name, &x.Kind, &x.Color, &x.PosX, &x.PosY); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
 	}
 	return out, nil
+}
+
+// resetLayout — barcha joylashuvlarni default holatga qaytarish
+func (s *Server) resetLayout(w http.ResponseWriter, r *http.Request) {
+	s.db.Exec("UPDATE systems SET pos_x=0, pos_y=0")
+	s.db.Exec("UPDATE data_stores SET pos_x=0, pos_y=0")
+	s.auditLog(r, "reset_layout", "system", 0)
+	sendJSON(w, 200, map[string]string{"ok": "joylashuv default holatga qaytdi"})
 }
 
 func (s *Server) storesList() ([]Store, error) {

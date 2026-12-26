@@ -27,13 +27,15 @@ type User struct {
 }
 
 type System struct {
-	ID          int    `json:"id"`
-	Name        string `json:"name"`
-	Kind        string `json:"kind"` // system|database|api|service
-	Color       string `json:"color"`
-	Description string `json:"description"`
-	CreatedAt   string `json:"created_at"`
-	UpdatedAt   string `json:"updated_at"`
+	ID          int     `json:"id"`
+	Name        string  `json:"name"`
+	Kind        string  `json:"kind"` // system|database|api|service
+	Color       string  `json:"color"`
+	Description string  `json:"description"`
+	PosX        float64 `json:"pos_x"`
+	PosY        float64 `json:"pos_y"`
+	CreatedAt   string  `json:"created_at"`
+	UpdatedAt   string  `json:"updated_at"`
 }
 
 type Store struct {
@@ -154,6 +156,8 @@ CREATE TABLE IF NOT EXISTS annotations (
 	db.Exec("ALTER TABLE connections ADD COLUMN auth_note TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_x REAL NOT NULL DEFAULT 0")
 	db.Exec("ALTER TABLE data_stores ADD COLUMN pos_y REAL NOT NULL DEFAULT 0")
+	db.Exec("ALTER TABLE systems ADD COLUMN pos_x REAL NOT NULL DEFAULT 0")
+	db.Exec("ALTER TABLE systems ADD COLUMN pos_y REAL NOT NULL DEFAULT 0")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_method TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_headers TEXT NOT NULL DEFAULT ''")
 	db.Exec("ALTER TABLE connections ADD COLUMN api_body TEXT NOT NULL DEFAULT ''")
