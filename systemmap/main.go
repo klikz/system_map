@@ -50,6 +50,12 @@ func main() {
 	mux.HandleFunc("POST /api/odoo/check", s.authAdmin(s.odooCheck))
 	mux.HandleFunc("POST /api/odoo/import", s.authAdmin(s.odooImport))
 
+	// Introspection: MySQL/PostgreSQL/OData (admin)
+	mux.HandleFunc("POST /api/introspect/mysql", s.authAdmin(s.introspectMySQL))
+	mux.HandleFunc("POST /api/introspect/postgres", s.authAdmin(s.introspectPostgres))
+	mux.HandleFunc("POST /api/introspect/odata", s.authAdmin(s.introspectOData))
+	mux.HandleFunc("POST /api/introspect/import", s.authAdmin(s.introspectImport))
+
 	// Foydalanuvchilar (admin)
 	mux.HandleFunc("GET /api/users", s.authAdmin(s.listUsers))
 	mux.HandleFunc("POST /api/users", s.authAdmin(s.createUser))

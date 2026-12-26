@@ -3,6 +3,7 @@ import { DataSet } from 'vis-data'
 import { Network } from 'vis-network'
 import { api, exportCSV } from './api'
 import OdooImport from './OdooImport'
+import DataImport from './DataImport'
 
 const KINDS = ['system', 'database', 'api', 'service']
 const STORE_KINDS = ['model', 'table', 'endpoint', 'file', 'queue', 'report']
@@ -26,6 +27,7 @@ export default function MapPage({ me }) {
   const [err, setErr] = useState('')
   const [tip, setTip] = useState(null)
   const [showOdoo, setShowOdoo] = useState(false)
+  const [showData, setShowData] = useState(false)
   const canvasRef = useRef(null)
   const netRef = useRef(null)
 
@@ -198,6 +200,11 @@ export default function MapPage({ me }) {
             ⬇ Odoo import (XML-RPC)
           </button>
         )}
+        {isAdmin && q === '' && (
+          <button className="btn" style={{ width: '100%', marginTop: 6 }} onClick={() => setShowData(true)}>
+            ⬇ Ombor import (MySQL/PG/OData)
+          </button>
+        )}
         <h4>Tizimlar</h4>
         {systems.map(s => (
           <div key={s.id} className={'it' + (sel?.type === 'system' && sel.id === s.id ? ' sel' : '')}
@@ -261,6 +268,10 @@ export default function MapPage({ me }) {
       {showOdoo && (
         <OdooImport onClose={() => setShowOdoo(false)}
           onDone={() => { setShowOdoo(false); reload(); setDetail(true) }} />
+      )}
+      {showData && (
+        <DataImport systems={systems} onClose={() => setShowData(false)}
+          onDone={() => { setShowData(false); reload(); setDetail(true) }} />
       )}
     </div>
   )

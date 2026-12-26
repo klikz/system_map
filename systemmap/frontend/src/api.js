@@ -54,6 +54,11 @@ export const api = {
 
   odooCheck: (b) => req('/odoo/check', 'POST', b),
   odooImport: (b) => req('/odoo/import', 'POST', b),
+
+  introspectMySQL: (b) => req('/introspect/mysql', 'POST', b),
+  introspectPostgres: (b) => req('/introspect/postgres', 'POST', b),
+  introspectOData: (b) => req('/introspect/odata', 'POST', b),
+  introspectImport: (b) => req('/introspect/import', 'POST', b),
 }
 
 export function exportCSV(name) {
